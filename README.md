@@ -2,7 +2,7 @@
 
 全屏数字时钟 / 倒计时，单页、无构建。打开即用，适合投在电视、平板或副屏上。
 
-![状态](https://img.shields.io/badge/build-none-brightgreen) ![单页](https://img.shields.io/badge/deps-local%20vendor-blue)
+![预览](preview.png)
 
 ## 功能
 
@@ -19,6 +19,8 @@
 
 ```
 index.html          全部页面：结构、样式、脚本（约 120KB，字体用内联 @font-face）
+preview.png         README 用的截图
+apple-touch-icon.png  添加到手机主屏时的图标
 vendor/
   number-flow.js    number-flow 0.6.2（自包含 bundle，注册 <number-flow> 自定义元素）
   spring-easing.js  spring-easing 2.2.0（自包含 bundle，把弹簧物理采样成 CSS linear()）

@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-color-mode="light" data-light-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff" id="metaTheme">
+<title>时钟 · 全屏翻页时钟与倒计时</title>
+<meta name="description" content="全屏数字时钟与倒计时：翻页滚动动效、九种字体与可变字轴、可关秒数、深色模式。打开即用，无需安装。">
+<meta name="author" content="XLargeClock">
+
+<!-- 社交分享卡片（GitHub Pages 用 https 打开时生效；无图版本，只用文字） -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="时钟 · 全屏翻页时钟与倒计时">
+<meta property="og:description" content="全屏数字时钟与倒计时：翻页滚动动效、九种字体与可变字轴、可关秒数、深色模式。">
+<meta name="twitter:card" content="summary">
+
+<!-- iOS / Android 加到主屏时全屏显示 -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="时钟">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://esm.sh">
+
+<!-- 运行时依赖本地化（vendor/），部署到 GitHub Pages / 离线打开都不必访问 CDN；
+     只分发单个 HTML 文件时本地文件不存在，onerror 会自动换回 CDN 版本 -->
+<link rel="modulepreload" href="./vendor/number-flow.js">
+<link rel="modulepreload" href="./vendor/spring-easing.js">
+
+<!-- GitHub Primer（真实的组件类与色彩令牌：Box / BtnGroup / Label / form-control / 明暗主题） -->
+<link rel="stylesheet" href="./vendor/primer.css"
+      onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@primer/css@21.5.0/dist/primer.css'">
+
+<!-- 字体：面板用 Google Sans 标准版（opsz 固定 17）；
+     时钟区可在九种字体之间切换（Google Sans Flex / Google Sans / IBM Plex / IBM Plex Serif /
+     Roboto / Roboto Serif / Roboto Mono / Saira / GST Mono） -->
+<!-- 字体：全部用内联 @font-face（latin 子集）直接指向 fonts.gstatic.com 的 woff2。
+     不引远程 CSS 的原因：WorkBuddy 预览页的 CSP 只允许 style-src 'self'，
+     远程样式表会被挡掉导致整套字体（以及可变轴）静默失效；font-src 允许 https，
+     所以直接写 @font-face 既能过 CSP，也少一次阻塞渲染的请求。 -->
+<style>
+  /* latin */ @font-face {
+  font-family: 'Google Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/googlesans/v77/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhWdRPjIUvbQoi-E.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'Google Sans Flex';
+  font-style: oblique 0deg 10deg;
+  font-weight: 1 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/googlesansflex/v28/t5t7IQcYNIWbFgDgAAzZ34auoVyXupymfzUZp2Y.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 100 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXgKVElMYYaJe8bpLHnCwDKhdHeFaxOedc.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizBREVNn1dOx-zrZ2X3pZvkTi186zUTjnTLgNs.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3Q-iI0q1vjitOh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi20-SI0q1vjitOh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizDREVNn1dOx-zrZ2X3pZvkTiUf2zcZiVbJ.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3s-CI0q1vjitOh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3A_yI0q1vjitOh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi2k_iI0q1vjitOh.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/roboto/v51/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBHMdazQ.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'Roboto Mono';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/robotomono/v31/L0x5DF4xlVMF-BfR8bXMIjhLq3-cXbKD.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'Roboto Serif';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/robotoserif/v18/R70IjywflP6FLr3gZx7K8UyuXDs9zVwDmXCb8lxYqGeKdLFX6YM.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  /* latin */ @font-face {
+  font-family: 'Saira';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/saira/v23/memwYa2wxmKQyNknTZM_ULUe.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3Cpath d='M16 11v5.5l3.5 2' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<style>
+  /* GST Mono：本地可变等宽字体，子集（数字 + 冒号 + Basic Latin）后内嵌，离线和 file:// 打开都能用 */
+  @font-face {
+    font-family: "GST Mono";
+    src: url(data:font/woff2;base64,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) format("woff2");
+    font-weight: 1 1000;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* ================= 1. 变量 ================= */
+  :root {
+    --paper: #ffffff;   /* 背景色 */
+    --ink:   #000000;   /* 文字色 */
+    --fs-k:  1;         /* 字号倍率（100% = 自适应铺满） */
+    --fit:   1;         /* 自动收缩系数：字宽/字重把字撑出屏时兜底 */
+    --wght:  500;       /* wght 轴 */
+    --wdth:  100;       /* wdth 轴 */
+    --rond:  0;         /* ROND 轴 */
+    --slant: 0deg;      /* slnt 轴（用 oblique 角度表达） */
+
+    /* 倒计时上方的当前时间 */
+    --now-fs:   .34;    /* 字号，主数字的比例 */
+    --now-gap:  .25em;  /* 与主数字的间距 */
+    --now-wght: 500;
+    --now-wdth: 100;
+    --now-rond: 0;
+    --now-slant: 0deg;
+    --nowfit:   1;      /* 屏幕高度不足时压「当前时间」的字号 */
+    --nowgapfit: 1;     /* 屏幕高度不足时先收紧间距 */
+    --now-pad:  .436em; /* 数字槽行盒的留白补偿，让「距离」约等于肉眼空隙 */
+
+    --dock:  420px;     /* 设置面板宽度 */
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    display: flex;
+    /* 设置面板用 Google Sans 标准版；时钟区域在 .board 里换回 Flex（多轴可变） */
+    font-family: "Google Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ================= 2. 时钟 ================= */
+  .stage {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    container-type: inline-size;   /* 让字号跟着"可用宽度"走，设置面板一开一合都能自适应 */
+  }
+
+  /* 倒计时上方的当前时间 + 大数字，整体作为一块居中 */
+  .board {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    /* 大数字与上方的当前时间共用一个字体栈，可在面板里切换 */
+    font-family: var(--clock-font, "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif);
+
+    /* 字号：取可用宽度的 21.5% 与视口高度的 55% 中较小者，再乘用户倍率与自动收缩系数 */
+    font-size: calc(var(--fs-k) * var(--fit) * min(21.5vw, 55vh));
+
+    /* 有「当前时间」时，整块按墨迹（而不是行盒）做视觉居中 */
+    transform: translateY(var(--nowshift, 0px));
+  }
+
+  @supports (font-size: 1cqw) {
+    .board { font-size: calc(var(--fs-k) * var(--fit) * min(21.5cqw, 55vh)); }
+  }
+
+  /* 倒计时上方可选的当前时间：字号是主数字的比例，各字轴独立可调 */
+  .now {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--now-fs, .34) * var(--nowfit, 1) * 1em);
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-variation-settings: "wght" var(--now-wght, 500), "wdth" var(--now-wdth, 100), "ROND" var(--now-rond, 0);
+    /* Roboto Serif 打开 lnum（等高数字）与 tnum（等宽数字） */
+    font-feature-settings: var(--clock-feat, normal);
+    font-style: oblique var(--now-slant, 0deg);
+    font-optical-sizing: auto;
+    transform: skewX(var(--now-skew, 0deg));
+
+    opacity: 0;
+    transition: opacity 480ms cubic-bezier(.4, 0, .2, 1);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .now[hidden] { display: none; }
+  .ready .now { opacity: 1; }
+
+  /* 大数字与当前时间的间距：数字槽的行盒前后有大量留白，
+     这里把这段空白从间距里扣掉，让「距离」滑块的值约等于肉眼看到的空隙 */
+  .clock { margin-top: calc(var(--now-gap, .25em) * var(--nowgapfit, 1) * var(--nowfit, 1) - var(--now-pad, .436em)); }
+  .now[hidden] + .clock { margin-top: 0; }
+
+  /* 只有静态字重的字体（IBM Plex Serif）：wght 轴交给 font-weight，在七档里取最近一档 */
+  .is-static-wght .clock,
+  .is-static-wght .now {
+    font-variation-settings: "wdth" var(--wdth), "ROND" var(--rond);
+  }
+  .is-static-wght .clock { font-weight: var(--wght); }
+  .is-static-wght .now   { font-weight: var(--now-wght, 500); }
+
+  .clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0.9;
+
+    /* 四个可变轴（不含 opsz，opsz 由浏览器按字号自动取） */
+    font-variation-settings: "wght" var(--wght), "wdth" var(--wdth), "ROND" var(--rond);
+    font-feature-settings: var(--clock-feat, normal);
+    font-style: oblique var(--slant);   /* slnt 轴：0deg = 正立 */
+    font-optical-sizing: auto;
+
+    /* 视觉居中：字形上下留白不对称，按字体微调；没有 slnt 轴的字体再用 skewX 做出倾斜 */
+    transform: translateY(var(--clock-dy, 0.022em)) skewX(var(--slant-skew, 0deg));
+
+    opacity: 0;
+    transition: opacity 480ms cubic-bezier(.4, 0, .2, 1);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .ready .clock { opacity: 1; }
+
+  /* 倒计时归零：数字闪动，不弹提醒，等手动点「重置」 */
+  @keyframes cd-blink {
+    0%, 49.9% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  .clock.is-flash { animation: cd-blink 1000ms linear infinite; }
+
+  /* 每一个字符都是独立的 number-flow 组件，便于单独控制各自的滚动 */
+  .digit, .ndigit {
+    --number-flow-mask-height: 0.25em;
+    --number-flow-mask-width: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 冒号：按字形把两个点抬到数字的视觉中线上 */
+  .sep {
+    font-size: 0.78em;
+    line-height: 1;
+    margin: 0 0.042em;
+    transform: translateY(-0.107em);
+  }
+
+  /* number-flow 未加载成功时的纯文本兜底 */
+  .fallback {
+    display: none;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+  .no-flow .fallback { display: block; }
+  .no-flow .digit, .no-flow .sep { display: none; }
+
+  /* 秒数开关：关掉秒时只留「时:分」，秒的两位和它前面的冒号一起撤掉，
+     剩下的数字仍是同一个字号，位置照旧居中 */
+  .no-sec #s1, .no-sec #s0, .no-sec .sep--s { display: none; }
+
+  /* ================= 3. 设置面板 ================= */
+  .st-panel {
+    flex: 0 0 auto;
+    width: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    transition: width 340ms cubic-bezier(.22, 1, .32, 1);
+  }
+  body.is-panel .st-panel {
+    width: calc(min(var(--dock), 100vw) + 16px);
+    pointer-events: auto;
+  }
+
+  /* 面板外壳用 Primer 的 Box：背景 / 边框 / 圆角都来自它的令牌，这里只改圆角与阴影 */
+  .st-sheet {
+    width: min(var(--dock), 100vw);
+    margin: 16px 16px 16px 0;
+    max-height: calc(100% - 32px);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    /* 面板固定用 Google Sans 标准版：opsz 保持 17（不随字号自动变化），不使用 Flex */
+    font-family: "Google Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-optical-sizing: none;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fgColor-default, #1f2328);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(31, 35, 40, .14), 0 1px 3px rgba(31, 35, 40, .12);
+    overflow: hidden;
+    outline: none;
+    opacity: 0;
+    transform: translateX(24px);
+    visibility: hidden;
+    transition: opacity 200ms ease, transform 340ms cubic-bezier(.22, 1, .32, 1), visibility 0s linear 340ms;
+  }
+  body.is-panel .st-sheet {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: opacity 240ms ease 60ms, transform 340ms cubic-bezier(.22, 1, .32, 1), visibility 0s;
+  }
+
+  /* Box-header / Box-footer 的圆角跟着外壳走 */
+  .st-head.Box-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px var(--stack-padding-normal, 16px);
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+  }
+  .st-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+
+  .st-body.Box-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--stack-padding-normal, 16px) 8px;
+    border-bottom: 0;
+  }
+
+  .st-field { padding: 14px 0; border-bottom: 1px solid var(--borderColor-muted, #d8dee4); }
+  .st-field:last-child { border-bottom: 0; }
+
+  .st-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .st-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fgColor-default, #1f2328);
+  }
+
+  /* Primer 的 Label 负责胶囊外观，这里只保留等宽数字与字距 */
+  .st-axis {
+    font-family: inherit;
+    font-weight: 400;
+    letter-spacing: .02em;
+  }
+
+  .st-val {
+    font-size: 12px;
+    color: var(--fgColor-muted, #59636e);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .st-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--fgColor-muted, #59636e);
+  }
+
+  .st-note {
+    margin: 0;
+    padding: 14px 0 4px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fgColor-muted, #59636e);
+  }
+
+  /* 滑块：Primer CSS 没有 range 组件，这里用它的令牌自己画（轨道强调色、滑块白点） */
+  .st-range {
+    --fill: 50%;
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .st-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right,
+      var(--fgColor-accent, #0969da) 0 var(--fill),
+      var(--borderColor-default, #d0d7de) var(--fill) 100%);
+  }
+  .st-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--bgColor-default, #fff);
+    border: 1px solid var(--borderColor-emphasis, #818b98);
+    box-shadow: 0 1px 2px rgba(31, 35, 40, .16);
+    transition: box-shadow 120ms ease, transform 120ms ease;
+  }
+  .st-range:hover::-webkit-slider-thumb { transform: scale(1.06); }
+  .st-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .st-range:focus-visible { outline: none; }
+  .st-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--bgColor-accent-muted, #ddf4ff), 0 0 0 1px var(--fgColor-accent, #0969da);
+  }
+  .st-range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--borderColor-default, #d0d7de);
+  }
+  .st-range::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--fgColor-accent, #0969da);
+  }
+  .st-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bgColor-default, #fff);
+    border: 1px solid var(--borderColor-emphasis, #818b98);
+    box-shadow: 0 1px 2px rgba(31, 35, 40, .16);
+  }
+  .st-range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px var(--bgColor-accent-muted, #ddf4ff), 0 0 0 1px var(--fgColor-accent, #0969da);
+  }
+
+  /* 字体切换：六个按钮，每个字体名用自己那一套字形展示 */
+  .st-fonts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .st-font {
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .st-font[aria-pressed="true"] {
+    border-color: var(--borderColor-accent-emphasis, #0969da);
+    background: var(--bgColor-accent-muted, #ddf4ff);
+    color: var(--fgColor-default, #1f2328);
+    font-weight: 500;
+  }
+
+  /* 当前字体没有的可变轴：整块淡出、滑块禁用 */
+  .is-axis-off .st-label,
+  .is-axis-off .st-val { color: var(--fgColor-disabled, #818b98); }
+  .is-axis-off .st-range { opacity: .45; }
+  .st-range:disabled { cursor: not-allowed; }
+
+  /* 颜色 */
+  .st-colors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .st-color { min-width: 0; }
+  .st-color__label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--fgColor-muted, #59636e);
+  }
+  .st-color__row { display: flex; align-items: center; gap: 8px; }
+
+  .st-color input[type="color"] {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--borderColor-default, #d0d7de);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .st-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
+  .st-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 3px; }
+  .st-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 3px; }
+
+  /* 十六进制输入框：尺寸交给 Primer 的 .form-control.input-sm，这里只管排版 */
+  .st-hex {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .st-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .st-preset.is-on {
+    border-color: var(--fgColor-accent, #0969da);
+    background: var(--bgColor-accent-muted, #ddf4ff);
+    color: var(--fgColor-default, #1f2328);
+  }
+  .st-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--a);
+    box-shadow: inset 0 0 0 3px var(--b), 0 0 0 1px var(--borderColor-emphasis, #818b98);
+    flex: 0 0 auto;
+  }
+
+  /* 分段切换（时钟 / 倒计时、指定时长 / 到指定时刻） */
+  /* 分段切换用 Primer 的 BtnGroup：按钮连成一组，选中项用强调色描边 + 浅底 */
+  .st-seg {
+    display: flex;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .st-seg__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .st-seg__btn[aria-pressed="true"] {
+    z-index: 1;
+    border-color: var(--borderColor-accent-emphasis, #0969da);
+    border-right-width: 1px;
+    margin-right: -1px;
+    background: var(--bgColor-accent-muted, #ddf4ff);
+    color: var(--fgColor-default, #1f2328);
+  }
+  .st-seg__btn[aria-pressed="true"]:last-child { margin-right: 0; }
+
+  /* 倒计时设置 */
+  .st-cd { margin-top: 2px; }
+  .st-cd[hidden], .st-cd-pane[hidden], .st-hint[hidden], .st-cd-actions[hidden] { display: none; }
+
+  .st-dur {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .st-dur__cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--fgColor-muted, #59636e);
+  }
+  .st-num {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .st-num::-webkit-outer-spin-button,
+  .st-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .st-until { margin-top: 10px; }
+  .st-time {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-cd-actions { display: flex; gap: 6px; margin-top: 12px; }
+  .st-cd-actions .btn { flex: 1 1 0; min-width: 0; text-align: center; }
+  /* 禁用态交给 Primer 的 .btn:disabled，不再叠加透明度 */
+
+  /* 倒计时模式里的「当前时间」子区块 */
+  .st-now {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--borderColor-muted, #d8dee4);
+  }
+  .st-now[hidden], .st-now [hidden] { display: none; }
+  .st-sub { padding-top: 12px; }
+  .st-sub .st-top { margin-bottom: 6px; }
+  .st-sub .st-hint { margin-top: 4px; }
+  .st-fmt { font-variant-numeric: tabular-nums; }
+
+  .st-foot.Box-footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px var(--stack-padding-normal, 16px);
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
+
+
+  /* ===== Primer 缺省皮肤 =====
+     面板的按钮 / 分段控件 / 输入框 / Box 外观来自 CDN 上的 primer.css。
+     在限制 style-src 的环境里（例如 WorkBuddy 的预览沙箱）它会被 CSP 挡掉，
+     同一时刻字体也会被挡，看起来就像「控件失灵」。这里补一份等价的最小样式，
+     只在 Primer 确实没加载时（<html class="no-primer">）生效。 */
+  .no-primer .st-sheet {
+    --np-canvas: #ffffff; --np-subtle: #f6f8fa; --np-border: #d0d7de;
+    --np-fg: #1f2328; --np-muted: #59636e; --np-accent: #0969da;
+    --np-accent-subtle: #ddf4ff; --np-btn-border: rgba(31, 35, 40, .15);
+    --np-btn-hover: #eff2f5; --np-primary: #1f883d; --np-primary-hover: #1a7f37;
+
+    /* 顺手把用到的 Primer 令牌也接上，免得 .st-* 里的 var(…, 回退值) 各走各的 */
+    --fgColor-default: var(--np-fg); --fgColor-muted: var(--np-muted);
+    --fgColor-disabled: #818b98; --fgColor-accent: var(--np-accent);
+    --bgColor-default: var(--np-canvas); --bgColor-accent-muted: var(--np-accent-subtle);
+    --borderColor-default: var(--np-border); --borderColor-muted: var(--np-border);
+    --borderColor-emphasis: #818b98; --borderColor-accent-emphasis: var(--np-accent);
+    --stack-padding-normal: 16px;
+
+    background: var(--np-canvas);
+    border: 1px solid var(--np-border);
+    color: var(--np-fg);
+  }
+  .no-primer .st-sheet[data-color-mode="dark"] {
+    --np-canvas: #0d1117; --np-subtle: #151b23; --np-border: #3d444d;
+    --np-fg: #f0f6fc; --np-muted: #9198a1; --np-accent: #4493f8;
+    --np-accent-subtle: rgba(56, 139, 253, .1); --np-btn-border: rgba(240, 246, 252, .15);
+    --np-btn-hover: #30363d; --np-primary: #238636; --np-primary-hover: #2ea043;
+    --fgColor-disabled: #656c76; --borderColor-emphasis: #656c76;
+  }
+
+  .no-primer .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 5px 16px; font-size: 14px; font-weight: 500; line-height: 20px;
+    color: var(--np-fg); background: var(--np-subtle);
+    border: 1px solid var(--np-btn-border); border-radius: 6px;
+    cursor: pointer; appearance: none;
+  }
+  .no-primer .btn:hover:not(:disabled) { background: var(--np-btn-hover); }
+  .no-primer .btn:disabled { opacity: .6; cursor: default; }
+  .no-primer .btn-sm { padding: 3px 12px; font-size: 12px; line-height: 20px; }
+  /* 保住 .st-* 自己的横向内边距（它们的选择器权重比 .no-primer .btn-sm 低） */
+  .no-primer .st-font { padding-inline: 4px; }
+  .no-primer .st-seg__btn { padding-inline: 8px; }
+  .no-primer .btn-primary { color: #fff; background: var(--np-primary); border-color: var(--np-btn-border); }
+  .no-primer .btn-primary:hover:not(:disabled) { background: var(--np-primary-hover); }
+
+  /* 字体 / 配色这类小按钮的选中态 */
+  .no-primer .st-font[aria-pressed="true"],
+  .no-primer .st-preset.is-on,
+  .no-primer .st-seg__btn[aria-pressed="true"] {
+    background: var(--np-accent-subtle); border-color: var(--np-accent);
+  }
+
+  /* BtnGroup：首尾圆角，中间接缝共用 1px 描边 */
+  .no-primer .BtnGroup { display: flex; }
+  .no-primer .BtnGroup-item { border-radius: 0; }
+  .no-primer .BtnGroup-item + .BtnGroup-item { margin-left: -1px; }
+  .no-primer .BtnGroup > .BtnGroup-item:first-child { border-radius: 6px 0 0 6px; }
+  .no-primer .BtnGroup > .BtnGroup-item:last-child { border-radius: 0 6px 6px 0; }
+  .no-primer .BtnGroup > .BtnGroup-item:only-child { border-radius: 6px; }
+
+  .no-primer .Box-header { background: var(--np-subtle); border-bottom: 1px solid var(--np-border); }
+  .no-primer .Box-footer { background: var(--np-subtle); border-top: 1px solid var(--np-border); }
+
+  .no-primer .form-control {
+    padding: 5px 12px; font-size: 14px; line-height: 20px;
+    color: var(--np-fg); background: var(--np-canvas);
+    border: 1px solid var(--np-border); border-radius: 6px; outline: none;
+  }
+  .no-primer .form-control:focus {
+    border-color: var(--np-accent); box-shadow: 0 0 0 3px var(--np-accent-subtle);
+  }
+  .no-primer .input-sm { padding: 3px 12px; font-size: 12px; line-height: 18px; }
+
+  .no-primer .Label {
+    display: inline-block; padding: 0 7px;
+    font-size: 12px; font-weight: 500; line-height: 18px;
+    color: var(--np-muted); border: 1px solid var(--np-border); border-radius: 999px;
+  }
+  .no-primer kbd {
+    padding: 0 5px; font-family: "GST Mono", ui-monospace, monospace;
+    font-size: 11px; line-height: 20px; color: var(--np-muted);
+    background: var(--np-subtle); border: 1px solid var(--np-border); border-radius: 6px;
+  }
+
+  /* 窄屏：设置面板改为全屏抽屉 */
+  @media (max-width: 760px) {
+    .st-panel {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      padding: 0;
+      align-items: stretch;
+      z-index: 10;
+    }
+    body.is-panel .st-panel { width: 100%; }
+    .st-sheet {
+      width: 100%;
+      margin: 0;
+      max-height: none;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      transform: translateY(16px);
+    }
+    body.is-panel .st-sheet { transform: none; }
+    .st-head.Box-header,
+    .st-foot.Box-footer { border-radius: 0; }
+    .st-head.Box-header { border-width: 0 0 1px; }
+    .st-foot.Box-footer { border-width: 1px 0 0; margin-top: 0; }
+    .st-body { padding-bottom: 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .clock, .st-panel { transition: none; }
+    .clock.is-flash { animation: cd-pulse 2400ms ease-in-out infinite; }
+  }
+  @keyframes cd-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .3; }
+  }
+</style>
+</head>
+<body>
+
+  <main class="stage" id="stage">
+    <div class="board" id="board">
+      <div class="now" id="now" hidden>00:00</div>
+      <div class="clock" id="clock" role="timer">
+        <number-flow class="digit" id="h1" data-will-change></number-flow>
+        <number-flow class="digit" id="h0" data-will-change></number-flow>
+        <span class="sep" aria-hidden="true">:</span>
+        <number-flow class="digit" id="m1" data-will-change></number-flow>
+        <number-flow class="digit" id="m0" data-will-change></number-flow>
+        <span class="sep" aria-hidden="true">:</span>
+        <number-flow class="digit" id="s1" data-will-change></number-flow>
+        <number-flow class="digit" id="s0" data-will-change></number-flow>
+        <span class="fallback" id="fallback">00:00:00</span>
+      </div>
+    </div>
+  </main>
+
+  <aside class="st-panel" id="panel" aria-label="显示设置" aria-hidden="true" inert>
+    <div class="st-sheet Box" id="sheet" role="dialog" aria-labelledby="sheetTitle" tabindex="-1"
+         data-color-mode="light" data-light-theme="light">
+
+      <header class="st-head Box-header">
+        <h2 class="st-title" id="sheetTitle">显示设置</h2>
+        <button type="button" class="btn btn-sm btn-octicon" id="closeBtn" aria-label="关闭设置" title="关闭（Esc）">
+          <svg aria-hidden="true" height="16" viewBox="0 0 16 16" version="1.1" width="16" fill="currentColor">
+            <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.749.749 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.749.749 0 1 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <div class="st-body Box-body">
+
+        <section class="st-field">
+          <div class="st-top">
+            <span class="st-label">字体</span>
+            <span class="st-val" id="valFont">Google Sans Flex</span>
+          </div>
+          <div class="st-fonts" role="group" aria-label="时钟字体">
+            <button type="button" class="btn btn-sm st-font" data-font="flex" aria-pressed="true"
+                    style="font-family:'Google Sans Flex',sans-serif" title="Google Sans Flex：字重 1–1000、字宽 25–151、圆角 0–100">GS Flex</button>
+            <button type="button" class="btn btn-sm st-font" data-font="gsans" aria-pressed="false"
+                    style="font-family:'Google Sans',sans-serif" title="Google Sans：字重 400–700，无字宽与圆角轴">Google Sans</button>
+            <button type="button" class="btn btn-sm st-font" data-font="plex" aria-pressed="false"
+                    style="font-family:'IBM Plex Sans',sans-serif" title="IBM Plex Sans：字重 100–700、字宽 75–100">IBM Plex</button>
+            <button type="button" class="btn btn-sm st-font" data-font="pserif" aria-pressed="false"
+                    style="font-family:'IBM Plex Serif',serif" title="IBM Plex Serif：静态字重 100–700（七档，滑块取最近一档）">IBM Plex Serif</button>
+            <button type="button" class="btn btn-sm st-font" data-font="roboto" aria-pressed="false"
+                    style="font-family:'Roboto',sans-serif" title="Roboto：字重 100–900">Roboto</button>
+            <button type="button" class="btn btn-sm st-font" data-font="serif" aria-pressed="false"
+                    style="font-family:'Roboto Serif',serif" title="Roboto Serif：字重 100–900、字宽 50–150、opsz 8–144，启用 lnum 等高数字">Roboto Serif</button>
+            <button type="button" class="btn btn-sm st-font" data-font="mono" aria-pressed="false"
+                    style="font-family:'Roboto Mono',monospace" title="Roboto Mono：字重 100–700，天然等宽">Roboto Mono</button>
+            <button type="button" class="btn btn-sm st-font" data-font="saira" aria-pressed="false"
+                    style="font-family:'Saira',sans-serif" title="Saira：字重 100–900、字宽 50–125">Saira</button>
+            <button type="button" class="btn btn-sm st-font" data-font="gst" aria-pressed="false"
+                    style="font-family:'GST Mono',monospace" title="GST Mono：内嵌等宽字体，字重 100–1000">GST Mono</button>
+          </div>
+        </section>
+
+
+        <section class="st-field">
+          <div class="st-top">
+            <span class="st-label">模式</span>
+            <span class="st-val" id="valMode">时钟</span>
+          </div>
+          <div class="st-seg BtnGroup" role="group" aria-label="显示模式">
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnClock" aria-pressed="true">时钟</button>
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnCount" aria-pressed="false">倒计时</button>
+          </div>
+
+          <div class="st-cd" id="cdBox" hidden>
+            <div class="st-seg BtnGroup" role="group" aria-label="倒计时方式">
+              <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnTimer" aria-pressed="true">指定时长</button>
+              <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnUntil" aria-pressed="false">到指定时刻</button>
+            </div>
+
+            <div class="st-cd-pane" id="paneTimer">
+              <div class="st-dur">
+                <label class="st-dur__cell"><input class="form-control input-sm st-num" id="durH" type="number" min="0" max="99" step="1" inputmode="numeric" aria-label="小时"><span>时</span></label>
+                <label class="st-dur__cell"><input class="form-control input-sm st-num" id="durM" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="分钟"><span>分</span></label>
+                <label class="st-dur__cell"><input class="form-control input-sm st-num" id="durS" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="秒"><span>秒</span></label>
+              </div>
+            </div>
+
+            <div class="st-cd-pane" id="paneUntil" hidden>
+              <div class="st-until">
+                <label class="st-color__label" for="untilTime">今天的目标时刻</label>
+                <input class="form-control input-sm st-time" type="time" id="untilTime" step="60" value="21:30">
+              </div>
+            </div>
+
+            <div class="st-cd-actions" id="cdActions" hidden>
+              <button type="button" class="btn btn-sm" id="startBtn">开始</button>
+              <button type="button" class="btn btn-sm" id="pauseBtn">暂停</button>
+              <button type="button" class="btn btn-sm" id="cdResetBtn">重置</button>
+            </div>
+            <p class="st-hint" id="cdStatus" hidden></p>
+
+            <div class="st-now" id="nowBox">
+              <div class="st-top">
+                <span class="st-label">当前时间</span>
+                <span class="st-val" id="valNow">显示</span>
+              </div>
+              <div class="st-seg BtnGroup" role="group" aria-label="是否显示当前时间">
+                <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnNowOff" aria-pressed="false">隐藏</button>
+                <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnNowOn" aria-pressed="true">显示</button>
+              </div>
+
+              <div id="nowOpts">
+                <div class="st-seg BtnGroup" role="group" aria-label="当前时间的格式">
+                  <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnFmtHm" aria-pressed="true"><span class="st-fmt">21:30</span></button>
+                  <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnFmtHms" aria-pressed="false"><span class="st-fmt">21:30:05</span></button>
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowFs">字号</label>
+                    <span class="st-val" id="valNowFs">34%</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowFs" min="8" max="100" step="1" value="34">
+                  <p class="st-hint" id="nowFitNote" hidden></p>
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowGap">距离</label>
+                    <span class="st-val" id="valNowGap">0.25em</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowGap" min="0" max="200" step="5" value="25">
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowWght">字重 <code class="Label Label--secondary st-axis">wght</code></label>
+                    <span class="st-val" id="valNowWght">500</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowWght" min="100" max="1000" step="10" value="500">
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowWdth">字宽 <code class="Label Label--secondary st-axis">wdth</code></label>
+                    <span class="st-val" id="valNowWdth">100</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowWdth" min="25" max="151" step="1" value="100">
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowRond">圆角 <code class="Label Label--secondary st-axis">ROND</code></label>
+                    <span class="st-val" id="valNowRond">0</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowRond" min="0" max="100" step="1" value="0">
+                </div>
+
+                <div class="st-sub">
+                  <div class="st-top">
+                    <label class="st-label" for="rngNowSlnt">倾斜 <code class="Label Label--secondary st-axis">slnt</code></label>
+                    <span class="st-val" id="valNowSlnt">0°</span>
+                  </div>
+                  <input class="st-range" type="range" id="rngNowSlnt" min="-10" max="0" step="1" value="0">
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <span class="st-label">秒数</span>
+            <span class="st-val" id="valSec">显示</span>
+          </div>
+          <div class="st-seg BtnGroup" role="group" aria-label="是否显示秒数">
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnSecOff" aria-pressed="false">隐藏</button>
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnSecOn" aria-pressed="true">显示</button>
+          </div>
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <label class="st-label" for="rngFs">字号</label>
+            <span class="st-val" id="valFs">100%</span>
+          </div>
+          <input class="st-range" type="range" id="rngFs" min="20" max="110" step="1" value="100">
+          <p class="st-hint" id="fitNote" hidden></p>
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <label class="st-label" for="rngWght">字重 <code class="Label Label--secondary st-axis">wght</code></label>
+            <span class="st-val" id="valWght">500</span>
+          </div>
+          <input class="st-range" type="range" id="rngWght" min="100" max="1000" step="10" value="500">
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <label class="st-label" for="rngWdth">字宽 <code class="Label Label--secondary st-axis">wdth</code></label>
+            <span class="st-val" id="valWdth">100</span>
+          </div>
+          <input class="st-range" type="range" id="rngWdth" min="25" max="151" step="1" value="100">
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <label class="st-label" for="rngSlnt">倾斜 <code class="Label Label--secondary st-axis">slnt</code></label>
+            <span class="st-val" id="valSlnt">0°</span>
+          </div>
+          <input class="st-range" type="range" id="rngSlnt" min="-10" max="0" step="1" value="0">
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <label class="st-label" for="rngRond">圆角 <code class="Label Label--secondary st-axis">ROND</code></label>
+            <span class="st-val" id="valRond">0</span>
+          </div>
+          <input class="st-range" type="range" id="rngRond" min="0" max="100" step="1" value="0">
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
+            <span class="st-label">颜色</span>
+          </div>
+          <div class="st-colors">
+            <div class="st-color">
+              <label class="st-color__label" for="pickPaper">背景</label>
+              <div class="st-color__row">
+                <input type="color" id="pickPaper" value="#ffffff" aria-label="背景颜色">
+                <input class="form-control input-sm st-hex" id="hexPaper" value="#FFFFFF" spellcheck="false" autocomplete="off" aria-label="背景色十六进制值">
+              </div>
+            </div>
+            <div class="st-color">
+              <label class="st-color__label" for="pickInk">文字</label>
+              <div class="st-color__row">
+                <input type="color" id="pickInk" value="#000000" aria-label="文字颜色">
+                <input class="form-control input-sm st-hex" id="hexInk" value="#000000" spellcheck="false" autocomplete="off" aria-label="文字色十六进制值">
+              </div>
+            </div>
+          </div>
+
+          <div class="st-presets" id="presets">
+            <button type="button" class="btn btn-sm st-preset" data-paper="#ffffff" data-ink="#000000"><span class="st-dot" style="--a:#ffffff;--b:#000000"></span>白底黑字</button>
+            <button type="button" class="btn btn-sm st-preset" data-paper="#000000" data-ink="#ffffff"><span class="st-dot" style="--a:#000000;--b:#ffffff"></span>黑底白字</button>
+            <button type="button" class="btn btn-sm st-preset" data-paper="#f4efe6" data-ink="#211d18"><span class="st-dot" style="--a:#f4efe6;--b:#211d18"></span>米白</button>
+            <button type="button" class="btn btn-sm st-preset" data-paper="#0b1020" data-ink="#eef2ff"><span class="st-dot" style="--a:#0b1020;--b:#eef2ff"></span>夜蓝</button>
+          </div>
+        </section>
+
+        <p class="st-note">点屏幕任意处开关设置 · <kbd>F</kbd> 全屏 · <kbd>R</kbd> 倒计时重置 · <kbd>空格</kbd> 暂停 / 继续 · <kbd>Esc</kbd> 关闭</p>
+      </div>
+
+      <footer class="st-foot Box-footer">
+        <button type="button" class="btn btn-sm" id="resetBtn">恢复默认</button>
+        <button type="button" class="btn btn-sm btn-primary" id="doneBtn">完成</button>
+      </footer>
+    </div>
+  </aside>
+
+<script type="module">
+  const $ = (sel, rootEl = document) => rootEl.querySelector(sel);
+  const root = document.documentElement;
+  const clockEl = $('#clock');
+  const sheetEl = document.getElementById('sheet');
+  const panelEl = document.getElementById('panel');
+  const metaTheme = $('#metaTheme');
+
+  /* ================= 1. 设置状态 ================= */
+  const STORE_KEY = 'xlargeclock.settings.v1';
+  const MODE_CLOCK = 'clock', MODE_COUNT = 'countdown';
+  const CD_TIMER = 'timer', CD_UNTIL = 'until';
+
+  /* 时钟可用的字体。可变轴范围决定滑块的上下限，没有的轴会自动禁用；
+     feat 是 font-feature-settings（Roboto Serif 用 lnum 把旧式数字换成等高数字）。 */
+  const FONTS = {
+    flex: {
+      name: 'Google Sans Flex', stack: '"Google Sans Flex"',
+      css: '"Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      wght: [100, 1000], wdth: [25, 151], rond: [0, 100], opsz: true, slnt: true, feat: 'normal', dy: .022
+    },
+    gsans: {
+      name: 'Google Sans', stack: '"Google Sans"',
+      css: '"Google Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      wght: [400, 700], wdth: null, rond: null, opsz: false, feat: 'normal', dy: .022
+    },
+    plex: {
+      name: 'IBM Plex Sans', stack: '"IBM Plex Sans"',
+      css: '"IBM Plex Sans", "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      wght: [100, 700], wdth: [75, 100], rond: null, opsz: false, feat: 'normal', dy: -.029
+    },
+    roboto: {
+      name: 'Roboto', stack: '"Roboto"',
+      css: '"Roboto", "Google Sans Flex", Helvetica, Arial, sans-serif',
+      wght: [100, 900], wdth: null, rond: null, opsz: false, feat: 'normal', dy: .017
+    },
+    serif: {
+      name: 'Roboto Serif', stack: '"Roboto Serif"',
+      css: '"Roboto Serif", Georgia, "Times New Roman", serif',
+      wght: [100, 900], wdth: [50, 150], rond: null, opsz: true, feat: '"lnum" 1, "tnum" 1', dy: .025
+    },
+    mono: {
+      name: 'Roboto Mono', stack: '"Roboto Mono"',
+      css: '"Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      wght: [100, 700], wdth: null, rond: null, opsz: false, feat: 'normal', dy: -.033
+    },
+    saira: {
+      name: 'Saira', stack: '"Saira"',
+      css: '"Saira", "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      wght: [100, 900], wdth: [50, 125], rond: null, opsz: false, feat: 'normal', dy: .003
+    },
+    pserif: {
+      // Google Fonts 上的 IBM Plex Serif 只有静态字重，字重靠 font-weight 在七档里取最近的一档
+      name: 'IBM Plex Serif', stack: '"IBM Plex Serif"',
+      css: '"IBM Plex Serif", "Roboto Serif", Georgia, "Times New Roman", serif',
+      wght: [100, 700], wdth: null, rond: null, opsz: false, feat: 'normal',
+      staticWght: true, dy: -.019
+    },
+    gst: {
+      // 本地 GSTMono-VF 子集内嵌：等宽、可变 wght 1–1000（滑块取 100 起）
+      name: 'GST Mono', stack: '"GST Mono"',
+      css: '"GST Mono", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      wght: [100, 1000], wdth: null, rond: null, opsz: false, feat: 'normal', dy: .021
+    }
+  };
+
+  const DEFAULTS = {
+    font: 'flex', fs: 100, wght: 500, wdth: 100, slnt: 0, rond: 0, paper: '#ffffff', ink: '#000000',
+    mode: MODE_CLOCK, cdMode: CD_TIMER, dur: 300, until: '21:30',
+    // 倒计时上方的当前时间
+    showSec: true,                       // 大数字是否显示秒（时钟 / 倒计时共用）
+    nowOn: true, nowFmt: 'hm', nowFs: 34, nowGap: 25,
+    nowWght: 500, nowWdth: 100, nowSlnt: 0, nowRond: 0
+  };
+  const LIMITS = {
+    fs: [20, 110], wght: [100, 1000], wdth: [25, 151], slnt: [-10, 0], rond: [0, 100],
+    nowFs: [8, 100], nowGap: [0, 200], nowWght: [100, 1000], nowWdth: [25, 151], nowSlnt: [-10, 0], nowRond: [0, 100]
+  };
+  const FMT = {
+    fs: v => `${v}%`, wght: v => String(v), wdth: v => String(v), slnt: v => `${v}°`, rond: v => String(v),
+    nowFs: v => `${v}%`, nowGap: v => `${(v / 100).toFixed(2)}em`,
+    nowWght: v => String(v), nowWdth: v => String(v), nowSlnt: v => `${v}°`, nowRond: v => String(v)
+  };
+
+  const MAX_DUR = 99 * 3600 + 59 * 60 + 59;   // 两位小时能表示的最长时长
+
+  const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const isClockStr = (v) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(v || ''));
+  const clockMinutes = (v) => {
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v || ''));
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+
+  function loadSettings() {
+    const s = { ...DEFAULTS };
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { /* 忽略 */ }
+    if (!raw || typeof raw !== 'object') return s;
+    for (const key in LIMITS) {
+      const v = Number(raw[key]);
+      if (Number.isFinite(v)) s[key] = clamp(Math.round(v), LIMITS[key]);
+    }
+    if (isHex(raw.paper)) s.paper = raw.paper.toLowerCase();
+    if (isHex(raw.ink)) s.ink = raw.ink.toLowerCase();
+    if (raw.mode === MODE_CLOCK || raw.mode === MODE_COUNT) s.mode = raw.mode;
+    if (raw.cdMode === CD_TIMER || raw.cdMode === CD_UNTIL) s.cdMode = raw.cdMode;
+    const dur = Number(raw.dur);
+    if (Number.isFinite(dur)) s.dur = Math.round(clamp(dur, [0, MAX_DUR]));
+    if (isClockStr(raw.until)) s.until = String(raw.until).padStart(5, '0');
+    if (typeof raw.nowOn === 'boolean') s.nowOn = raw.nowOn;
+    if (typeof raw.showSec === 'boolean') s.showSec = raw.showSec;
+    if (raw.nowFmt === 'hm' || raw.nowFmt === 'hms') s.nowFmt = raw.nowFmt;
+    if (FONTS[raw.font]) s.font = raw.font;
+    return s;
+  }
+
+  let state = loadSettings();
+
+  /* 把各轴的值收进当前字体的范围：比如换成 Google Sans 后 1000 的字重没有意义 */
+  function clampToFont() {
+    const f = FONTS[state.font] || FONTS.flex;
+    state.wght = clamp(state.wght, f.wght);
+    state.nowWght = clamp(state.nowWght, f.wght);
+    if (f.wdth) {
+      state.wdth = clamp(state.wdth, f.wdth);
+      state.nowWdth = clamp(state.nowWdth, f.wdth);
+    }
+    if (f.rond) {
+      state.rond = clamp(state.rond, f.rond);
+      state.nowRond = clamp(state.nowRond, f.rond);
+    }
+  }
+  clampToFont();
+
+  let deadline = 0;         // 倒计时要归零的时刻（ms）
+  let idle = false;         // 参数无效（时长 0 或时刻不合法），没有在计时
+  let finished = false;     // 已经归零，正在闪动，等手动点「重置」
+  /* 「指定时长」的开始 / 暂停 / 重置用：run 在跑 / pause 暂停（剩余冻结）/ stop 待开始未跑 */
+  let cdRun = 'run';
+  let frozenMs = 0;         // 暂停或重置时冻结的剩余毫秒
+
+  let saveTimer = 0;
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 忽略 */ }
+    }, 180);
+  }
+
+  /* ================= 2. 应用设置 ================= */
+  const ui = {
+    fs:   { rng: document.getElementById('rngFs'),   out: document.getElementById('valFs') },
+    wght: { rng: document.getElementById('rngWght'), out: document.getElementById('valWght') },
+    wdth: { rng: document.getElementById('rngWdth'), out: document.getElementById('valWdth') },
+    slnt: { rng: document.getElementById('rngSlnt'), out: document.getElementById('valSlnt') },
+    rond: { rng: document.getElementById('rngRond'), out: document.getElementById('valRond') },
+    nowFs:   { rng: document.getElementById('rngNowFs'),   out: document.getElementById('valNowFs') },
+    nowGap:  { rng: document.getElementById('rngNowGap'),  out: document.getElementById('valNowGap') },
+    nowWght: { rng: document.getElementById('rngNowWght'), out: document.getElementById('valNowWght') },
+    nowWdth: { rng: document.getElementById('rngNowWdth'), out: document.getElementById('valNowWdth') },
+    nowSlnt: { rng: document.getElementById('rngNowSlnt'), out: document.getElementById('valNowSlnt') },
+    nowRond: { rng: document.getElementById('rngNowRond'), out: document.getElementById('valNowRond') }
+  };
+  const pickPaper = document.getElementById('pickPaper');
+  const pickInk = document.getElementById('pickInk');
+  const hexPaper = document.getElementById('hexPaper');
+  const hexInk = document.getElementById('hexInk');
+  const presetBtns = [...document.querySelectorAll('.st-preset')];
+  const fontBtns = [...document.querySelectorAll('.st-font')];
+
+  // 模式与倒计时控件
+  const btnClock = document.getElementById('btnClock');
+  const btnCount = document.getElementById('btnCount');
+  const btnTimer = document.getElementById('btnTimer');
+  const btnUntil = document.getElementById('btnUntil');
+  const cdBox = document.getElementById('cdBox');
+  const paneTimer = document.getElementById('paneTimer');
+  const paneUntil = document.getElementById('paneUntil');
+  const valMode = document.getElementById('valMode');
+  const durH = document.getElementById('durH');
+  const durM = document.getElementById('durM');
+  const durS = document.getElementById('durS');
+  const untilTime = document.getElementById('untilTime');
+  const cdActions = document.getElementById('cdActions');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const cdResetBtn = document.getElementById('cdResetBtn');
+  const cdStatusEl = document.getElementById('cdStatus');
+  const fitNote = document.getElementById('fitNote');
+  const nowFitNote = document.getElementById('nowFitNote');
+
+  // 当前时间（倒计时上方）
+  const boardEl = document.getElementById('board');
+  const nowEl = document.getElementById('now');
+  const nowBox = document.getElementById('nowBox');
+  const nowOpts = document.getElementById('nowOpts');
+  const btnSecOn = document.getElementById('btnSecOn');
+  const btnSecOff = document.getElementById('btnSecOff');
+  const valSec = document.getElementById('valSec');
+  const btnNowOn = document.getElementById('btnNowOn');
+  const btnNowOff = document.getElementById('btnNowOff');
+  const btnFmtHm = document.getElementById('btnFmtHm');
+  const btnFmtHms = document.getElementById('btnFmtHms');
+  const valNow = document.getElementById('valNow');
+
+  // sRGB 相对亮度，用来决定设置面板用浅色还是深色主题
+  function isDark(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2] < 0.32;
+  }
+
+  /* 某个轴在当前字体下的取值范围；当前字体没有这个轴时返回 null（滑块置灰） */
+  function axisRange(key) {
+    const f = FONTS[state.font] || FONTS.flex;
+    if (key === 'wght' || key === 'nowWght') return f.wght;
+    if (key === 'wdth' || key === 'nowWdth') return f.wdth;
+    if (key === 'rond' || key === 'nowRond') return f.rond;
+    return LIMITS[key] || null;
+  }
+  const isAxisOff = (key) => !axisRange(key);
+
+  function fillPercent(key, v) {
+    const [lo, hi] = axisRange(key) || LIMITS[key];
+    if (hi === lo) return 100;
+    return ((v - lo) / (hi - lo)) * 100;
+  }
+
+  function applySettings() {
+    const f = FONTS[state.font] || FONTS.flex;
+    root.classList.toggle('is-static-wght', !!f.staticWght);
+    root.style.setProperty('--clock-font', f.css);
+    root.style.setProperty('--clock-feat', f.feat);
+    root.style.setProperty('--clock-dy', `${f.dy}em`);
+    root.style.setProperty('--fs-k', String(state.fs / 100));
+    root.style.setProperty('--wght', String(state.wght));
+    root.style.setProperty('--wdth', String(state.wdth));
+    root.style.setProperty('--rond', String(state.rond));
+    // 只有 Google Sans Flex 带真的 slnt 轴；其余字体交给几何斜切（skewX）模拟，
+    // 否则「倾斜」滑块在它们身上是完全没反应的死控件
+    const hasSlnt = !!f.slnt;
+    root.style.setProperty('--slant', hasSlnt ? `${Math.abs(state.slnt)}deg` : '0deg');
+    root.style.setProperty('--slant-skew', hasSlnt ? '0deg' : `${state.slnt}deg`);
+    root.style.setProperty('--now-fs', String(state.nowFs / 100));
+    root.style.setProperty('--now-gap', `${state.nowGap / 100}em`);
+    root.style.setProperty('--now-wght', String(state.nowWght));
+    root.style.setProperty('--now-wdth', String(state.nowWdth));
+    root.style.setProperty('--now-rond', String(state.nowRond));
+    root.style.setProperty('--now-slant', hasSlnt ? `${Math.abs(state.nowSlnt)}deg` : '0deg');
+    root.style.setProperty('--now-skew', hasSlnt ? '0deg' : `${state.nowSlnt}deg`);
+    root.style.setProperty('--paper', state.paper);
+    root.style.setProperty('--ink', state.ink);
+    metaTheme.setAttribute('content', state.paper);
+
+    // 面板主题跟随背景明暗，用的是 Primer 的两套色彩令牌
+    const dark = isDark(state.paper);
+    sheetEl.setAttribute('data-color-mode', dark ? 'dark' : 'light');
+    if (dark) {
+      sheetEl.setAttribute('data-dark-theme', 'dark');
+      sheetEl.removeAttribute('data-light-theme');
+    } else {
+      sheetEl.setAttribute('data-light-theme', 'light');
+      sheetEl.removeAttribute('data-dark-theme');
+    }
+
+    syncSec();
+    syncUI();
+    fitToStage();
+    readout();
+    persist();
+  }
+
+  /* 换字体：先把数值收进新字体的轴范围，再等字体文件到位后重新量一遍字号与居中 */
+  function setFont(id) {
+    if (!FONTS[id] || id === state.font) return;
+    state.font = id;
+    clampToFont();
+    applySettings();
+
+    const f = FONTS[id];
+    const remeasure = () => { fitToStage(); readout(); };
+    if (!document.fonts) { remeasure(); return; }        // 老浏览器：直接按回退字体量
+    if (document.fonts.check(`16px ${f.stack}`)) { remeasure(); return; }
+    document.fonts.load(`16px ${f.stack}`, '0123456789').then(remeasure, remeasure);
+  }
+
+  /* 字宽 / 字重把字撑出可用宽度时等比收一点字号，保证大数字不被裁掉。
+     数字宽度是跟着字号线性缩放的，所以迭代几次让收缩系数稳定下来 */
+  const stageEl = document.getElementById('stage');
+  // 读 :root 上的数字型变量（0 是合法值，别当成“没读到”）
+  const readVar = (name, fallback = 1) => {
+    const v = parseFloat(getComputedStyle(root).getPropertyValue(name));
+    return Number.isFinite(v) ? v : fallback;
+  };
+  function fitToStage() {
+    root.style.setProperty('--nowfit', '1');
+    root.style.setProperty('--nowgapfit', '1');
+    root.style.setProperty('--nowshift', '0px');
+
+    const availW = stageEl.clientWidth;
+    const availH = stageEl.clientHeight;
+    if (!(availW > 1) || !(availH > 1)) { root.style.setProperty('--fit', '1'); return 1; }
+
+    // 先按大数字的宽度定字号：上方的当前时间不会比它更宽，不该反过来压缩它
+    // 关掉秒数后只剩「时:分」，允许往上长一点，免得整块缩在屏幕中间；
+    // 但上方还有「当前时间」时不再长高，否则会把它挤到贴脸
+    const cap = (!state.showSec && nowEl.hidden) ? 1.3 : 1;
+    let fit = 1;
+    for (let pass = 0; pass < 4; pass++) {
+      root.style.setProperty('--fit', String(fit));
+      const box = clockEl.getBoundingClientRect().width;
+      if (!(box > 1)) break;
+      const next = Math.min(cap, Math.max(0.2, fit * (availW * 0.98) / box));
+      if (Math.abs(next - fit) < 0.002) { fit = next; break; }
+      fit = next;
+    }
+    root.style.setProperty('--fit', String(fit));
+
+    // 高度不够时先收紧间距，还放不下才压「当前时间」的字号，大数字本身不缩
+    if (!nowEl.hidden) {
+      const bigFs0 = parseFloat(getComputedStyle(boardEl).fontSize) || 0;
+
+      // 视觉居中会把整块往下挪，可用高度得按「上留白 = 下留白」算；
+      // 位移本身又跟副标题字号有关，所以来回校准一两轮
+      for (let pass = 0; pass < 3; pass++) {
+        const subNow = parseFloat(getComputedStyle(nowEl).fontSize) || 0;
+        const shiftEst = Math.max(0, (bigFs0 * 0.385 - subNow * 0.358) / 2);
+        const maxH = Math.max(24, Math.min(availH * 0.97, availH - 2 * shiftEst - 16));
+
+        const boardH = boardEl.getBoundingClientRect().height;
+        if (boardH <= maxH) break;
+
+        const clockH = clockEl.getBoundingClientRect().height;
+        const nowH = nowEl.getBoundingClientRect().height;
+        const gapPx = Math.max(0, boardH - clockH - nowH);
+        const room = Math.max(0, maxH - clockH);
+        const prevFs = readVar('--nowfit');
+        const prevGap = readVar('--nowgapfit');
+
+        let fsFit = 1, gapFit = 1;
+        if (nowH >= room) { fsFit = room / nowH; gapFit = 0; }
+        else if (gapPx > 0) { gapFit = (room - nowH) / gapPx; }
+
+        root.style.setProperty('--nowfit', String(Math.min(1, Math.max(.15, fsFit * prevFs))));
+        root.style.setProperty('--nowgapfit', String(Math.min(1, Math.max(0, gapFit * prevGap))));
+      }
+
+      /* 数字槽的行盒上下留白不对称，加上副标题后整块会显得偏上：
+         按字形比例补一段下移量，让「墨迹」在屏幕里视觉居中。
+         副标题也是 number-flow（行盒 1.5em，墨迹在盒里偏下约 0.23em），
+         所以这里的副标题系数是 0.128 + 2×0.23 */
+      const bigFs = parseFloat(getComputedStyle(boardEl).fontSize) || 0;
+      const subFs = parseFloat(getComputedStyle(nowEl).fontSize) || 0;
+      const boardBox = boardEl.getBoundingClientRect();
+      const shift = Math.max(0, Math.min(
+        (bigFs * 0.385 - subFs * 0.358) / 2,
+        Math.max(0, availH - 8 - boardBox.bottom)
+      ));
+      root.style.setProperty('--nowshift', `${shift.toFixed(1)}px`);
+    }
+    return fit;
+  }
+
+  function syncUI() {
+    for (const key in ui) {
+      const { rng, out } = ui[key];
+      const range = axisRange(key);      // 当前字体没有这个轴 → null
+      const off = !range;
+      const box = rng.closest('.st-sub') || rng.closest('.st-field');
+
+      if (range) {
+        const [lo, hi] = range;
+        if (Number(rng.min) !== lo) rng.min = String(lo);
+        if (Number(rng.max) !== hi) rng.max = String(hi);
+      } else {
+        const [lo, hi] = LIMITS[key];          // 轴不可用时回到基准范围，滑块停在原位
+        if (Number(rng.min) !== lo) rng.min = String(lo);
+        if (Number(rng.max) !== hi) rng.max = String(hi);
+      }
+      rng.disabled = off;
+      if (box) box.classList.toggle('is-axis-off', off);
+
+      const v = off ? 0 : clamp(state[key], range);
+      if (document.activeElement !== rng) rng.value = String(v);
+      out.textContent = off ? '—' : FMT[key](v);
+      rng.style.setProperty('--fill', off ? '0%' : `${fillPercent(key, v)}%`);
+    }
+
+    const font = FONTS[state.font] || FONTS.flex;
+    document.getElementById('valFont').textContent = font.name;
+    for (const btn of fontBtns) {
+      const on = btn.dataset.font === state.font;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    if (document.activeElement !== pickPaper) pickPaper.value = state.paper;
+    if (document.activeElement !== pickInk) pickInk.value = state.ink;
+    if (document.activeElement !== hexPaper) hexPaper.value = state.paper.toUpperCase();
+    if (document.activeElement !== hexInk) hexInk.value = state.ink.toUpperCase();
+
+    for (const btn of presetBtns) {
+      const on = btn.dataset.paper === state.paper && btn.dataset.ink === state.ink;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    syncMode();
+  }
+
+  /* 读当前真实字号，换算 opsz（浏览器对 auto 的取值就是字号 px，夹在 6–144） */
+  let readoutFrame = 0;
+  function readout() {
+    cancelAnimationFrame(readoutFrame);
+    readoutFrame = requestAnimationFrame(() => {
+      // 只有被屏幕宽度逼着收缩时才留一行状态，平时不占版面
+      const fit = readVar('--fit');
+      if (fitNote) {
+        fitNote.hidden = fit > 0.995;
+        if (!fitNote.hidden) fitNote.textContent = `已按屏幕宽度收缩到 ${Math.round(fit * 100)}%`;
+      }
+
+      // 屏幕高度不够时「当前时间」的字号 / 间距会被单独收紧
+      if (nowFitNote) {
+        const nowfit = readVar('--nowfit');
+        const gapfit = readVar('--nowgapfit');
+        const tight = [];
+        if (nowfit < 0.995) tight.push(`字号压到 ${Math.round(nowfit * 100)}%`);
+        if (gapfit < 0.995) tight.push('间距收紧');
+        nowFitNote.hidden = !tight.length;
+        if (tight.length) nowFitNote.textContent = `屏幕高度不够：${tight.join('，')}`;
+      }
+    });
+  }
+
+  /* ================= 3. 面板开关 ================= */
+  let panelOpen = false;
+
+  function setPanel(on) {
+    if (on === panelOpen) return;
+    panelOpen = on;
+    document.body.classList.toggle('is-panel', on);
+    panelEl.inert = !on;
+    panelEl.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (on) {
+      sheetEl.focus({ preventScroll: true });
+    } else if (sheetEl.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    // 面板展开 / 收起后可用宽度变了，等动画结束重新算一次字号
+    setTimeout(() => { fitToStage(); readout(); }, 380);
+  }
+
+  $('#closeBtn').addEventListener('click', () => setPanel(false));
+  $('#doneBtn').addEventListener('click', () => setPanel(false));
+  $('#resetBtn').addEventListener('click', () => {
+    state = { ...DEFAULTS };
+    if (readTime) buildDigits();             // 回到时钟模式，时十位恢复成 2
+    applySettings();
+    armCountdown();
+  });
+
+  // 点屏幕任意处：打开 / 关闭设置
+  addEventListener('click', (e) => {
+    if (e.target.closest('#panel')) return;
+    setPanel(!panelOpen);
+  });
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panelOpen) { setPanel(false); return; }
+    if (panelOpen) {
+      if (e.key === 'Tab') {        // 把焦点圈在面板里
+        const focusables = [...sheetEl.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')]
+          .filter(el => !el.disabled && el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.();
+    }
+    if ((e.key === 'r' || e.key === 'R') && state.mode === MODE_COUNT) {
+      if (state.cdMode === CD_TIMER) resetCountdown();   // 回到设定时长并停下
+      else armCountdown();                               // 「到指定时刻」按当前时刻重算
+    }
+    // 空格：「指定时长」模式下暂停 / 继续
+    if ((e.code === 'Space' || e.key === ' ') && canControl()) {
+      e.preventDefault();
+      if (cdRun === 'run') pauseCountdown(); else startCountdown();
+    }
+  });
+
+  /* ================= 4. 控件事件 ================= */
+  for (const key in ui) {
+    ui[key].rng.addEventListener('input', (e) => {
+      state[key] = clamp(Number(e.target.value), axisRange(key) || LIMITS[key]);
+      applySettings();
+    });
+  }
+
+  [[pickPaper, 'paper'], [pickInk, 'ink']].forEach(([el, key]) => {
+    el.addEventListener('input', () => {
+      if (!isHex(el.value)) return;
+      state[key] = el.value.toLowerCase();
+      applySettings();
+    });
+  });
+
+  [[hexPaper, 'paper', pickPaper], [hexInk, 'ink', pickInk]].forEach(([el, key, picker]) => {
+    const commit = () => {
+      const v = el.value.trim().replace(/^#?/, '#');
+      if (isHex(v)) { state[key] = v.toLowerCase(); applySettings(); }
+      else { el.value = state[key].toUpperCase(); }   // 无效输入还原
+    };
+    el.addEventListener('input', () => {
+      const v = el.value.trim().replace(/^#?/, '#');
+      if (isHex(v)) { state[key] = v.toLowerCase(); applySettings(); }
+    });
+    el.addEventListener('change', commit);
+    el.addEventListener('blur', commit);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); el.blur(); } });
+    picker.addEventListener('input', () => { el.value = picker.value.toUpperCase(); });
+  });
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.paper = btn.dataset.paper;
+      state.ink = btn.dataset.ink;
+      applySettings();
+    });
+  });
+
+  fontBtns.forEach(btn => {
+    btn.addEventListener('click', () => setFont(btn.dataset.font));
+  });
+
+  /* ================= 5. 时钟 / 倒计时 ================= */
+  const DIGIT_IDS = ['h1', 'h0', 'm1', 'm0', 's1', 's0'];
+  const CLOCK_MAX = [2, 9, 5, 9, 5, 9];   // 时钟：时十位最大 2
+  const COUNT_MAX = [9, 9, 5, 9, 5, 9];   // 倒计时：可以从 99 小时开始
+
+  let digits = [];
+  let shown = [];        // 已经提交给各组件的值
+  let readTime = null;   // 已接入 number-flow 时就写数字，否则写纯文本
+
+  /* 倒计时上方的当前时间：和大数字一样拆成独立的 character 槽位，
+     同样走弹簧曲线 + 单位级联 + 随机微扰，只是字号小一号 */
+  const NOW_IDS = ['nh1', 'nh0', 'nm1', 'nm0', 'ns1', 'ns0'];
+  const NOW_MAX = [2, 9, 5, 9, 5, 9];
+  let nowDigits = [];
+  let nowShown = [];
+
+  let fallbackEl = document.getElementById('fallback');
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  /* ---------- 动效曲线 ---------- */
+  // 数字滚动 / 进位回卷用弹簧曲线；弹簧装不上时退回贝塞尔
+  const ROLL_SPRINGS = ['spring(1, 970, 50, 0)', 'spring(1, 1060, 52, 0)', 'spring(1, 900, 46, 0)'];
+  const SPIN_SPRINGS = ['spring(1, 800, 46, 0)', 'spring(1, 880, 49, 0)'];
+
+  // 每段动画的微扰：时长 ±7%，起始延迟 12–30ms（留个最低值，避免某一位完全不延迟），曲线在候选里随机挑一条
+  const JITTER_DUR = 0.07;
+  const JITTER_DELAY = 30;
+  const JITTER_DELAY_MIN = 12;
+
+  /* 级联：高处的时间单位先动，往下依次晚一点（时 → 分 → 秒）。
+     秒针到点进位时四位一起翻，就会看到一道从「时」推向「秒」的涟漪。 */
+  const UNIT_STAGGER = 70;
+
+  /* 同一单位里，十位先动、个位明显晚一拍：整点／整分进位时两位数字
+     不再几乎同时翻，而是能看清「先换十位、再换个位」的顺序。 */
+  const INTRA_STAGGER = 60;
+
+  const BASE_TIMING = {
+    transform: { duration: 300, easing: 'cubic-bezier(.22,1,.32,1)' },
+    spin:      { duration: 360, easing: 'cubic-bezier(.2,.9,.3,1)' },
+    opacity:   { duration: 180, easing: 'cubic-bezier(.33,0,.67,1)' }
+  };
+  let TIMING = BASE_TIMING;
+  let ROLL_EASINGS = [BASE_TIMING.transform.easing];
+  let SPIN_EASINGS = [BASE_TIMING.spin.easing];
+
+  /* spring-easing 把弹簧物理采样成 CSS 的 linear() 缓动曲线（WAAPI 直接可用），
+     滚动时先冲后柔、末段轻微回落，比单纯的贝塞尔更顺滑 */
+  async function loadEasing() {
+    if (!(window.CSS && CSS.supports && CSS.supports('animation-timing-function', 'linear(0, .5, 1)'))) {
+      return false;                              // linear() 需要 Chrome 113+ / Safari 17.2+
+    }
+    const sources = [
+      './vendor/spring-easing.js',                 // 本地 vendor，部署后不依赖 CDN
+      'https://esm.sh/spring-easing@2.2.0',
+      'https://cdn.jsdelivr.net/npm/spring-easing@2.2.0/+esm'
+    ];
+    for (const src of sources) {
+      try {
+        const mod = await import(/* @vite-ignore */ src);
+        const spring = mod.CSSSpringEasing || (mod.default && mod.default.CSSSpringEasing);
+        if (typeof spring !== 'function') continue;
+
+        const opt = { numPoints: 160, decimal: 3, quality: .9 };
+        const toCurve = (spec) => `linear(${spring({ ...opt, easing: spec })[0]})`;
+
+        ROLL_EASINGS = ROLL_SPRINGS.map(toCurve);
+        SPIN_EASINGS = SPIN_SPRINGS.map(toCurve);
+
+        TIMING = {
+          transform: { duration: 340, easing: ROLL_EASINGS[0] },
+          spin:      { duration: 420, easing: SPIN_EASINGS[0] },
+          opacity:   { duration: 240, easing: 'cubic-bezier(.33,0,.67,1)' }
+        };
+        return true;
+      } catch (err) {
+        // 换下一个 CDN
+      }
+    }
+    return false;
+  }
+
+  /* 每次滚动前重新抽一组参数：六位数字不再整齐划一地一起动，
+     更像机械表里各自带点误差的滚字轮 */
+  const pickOne = (arr) => arr[(Math.random() * arr.length) | 0];
+  const jitterScale = () => 1 + (Math.random() * 2 - 1) * JITTER_DUR;
+  // 随机延迟落在 [JITTER_DELAY_MIN, JITTER_DELAY]，保证每位数字都迟到一点，不会有人零延迟抢跑
+  const jitterDelay = () => JITTER_DELAY_MIN + Math.random() * (JITTER_DELAY - JITTER_DELAY_MIN);
+
+  function jitterTiming(el, unit = 0, pos = 0) {
+    // 单位级偏移 + 单位内位序偏移（十位 0 / 个位 1）+ 一点点随机误差
+    const delay = unit * UNIT_STAGGER + pos * INTRA_STAGGER + jitterDelay();
+    /* fill: 'backwards' 是关键：number-flow 用 WAAPI 的 delay 做错峰，
+       而动画默认 fill 为 none —— 延迟这段时间里动画完全不生效，
+       元素会先按「已经换好的新数字」画出来，等延迟结束再弹回旧数字开始滚，
+       看起来就是滚动前闪一下。加上 backwards，延迟期间就保持首帧（旧数字位置）。 */
+    const base = {
+      delay: Math.round(delay),
+      fill: 'backwards'
+    };
+    el.transformTiming = {
+      ...base,
+      duration: Math.round(TIMING.transform.duration * jitterScale()),
+      easing: pickOne(ROLL_EASINGS)
+    };
+    el.spinTiming = {
+      ...base,
+      duration: Math.round(TIMING.spin.duration * jitterScale()),
+      easing: pickOne(SPIN_EASINGS)
+    };
+    // 淡出稍微提前一点收尾，别比滚动还慢
+    el.opacityTiming = {
+      ...base,
+      delay: Math.round(delay * .5),
+      duration: Math.round(TIMING.opacity.duration * jitterScale()),
+      easing: TIMING.opacity.easing
+    };
+  }
+
+  async function loadNumberFlow() {
+    const sources = [
+      './vendor/number-flow.js',                   // 本地 vendor，部署后不依赖 CDN
+      'https://esm.sh/number-flow@0.6.2',
+      'https://cdn.jsdelivr.net/npm/number-flow@0.6.2/+esm'
+    ];
+    for (const src of sources) {
+      try {
+        await import(/* @vite-ignore */ src);
+        if (customElements.get('number-flow')) return true;
+      } catch (err) {
+        // 换下一个 CDN
+      }
+    }
+    return false;
+  }
+
+  function setupDigit(el, max, trend) {
+    el.locales = 'en-US';
+    el.format = { minimumIntegerDigits: 1, useGrouping: false, maximumFractionDigits: 0 };
+    // 到了该位上限之后向上（时钟）或向下（倒计时）回卷
+    el.digits = { 0: { max } };
+    el.trend = () => trend;
+    el.transformTiming = { ...TIMING.transform };
+    el.spinTiming      = { ...TIMING.spin };
+    el.opacityTiming   = { ...TIMING.opacity };
+  }
+
+  /* number-flow 的每位上限在建元素时就定下来了，运行中改属性不会重建字符槽，
+     所以切换「时钟 / 倒计时」时把这六个字符重建一遍（时十位 2 → 9） */
+  function buildDigits() {
+    const maxes = state.mode === MODE_CLOCK ? CLOCK_MAX : COUNT_MAX;
+    const trend = state.mode === MODE_CLOCK ? 1 : -1;
+
+    let html = '';
+    DIGIT_IDS.forEach((id, i) => {
+      html += `<number-flow class="digit" id="${id}" data-will-change></number-flow>`;
+      // i=3 的那个冒号在「分:秒」之间，关掉秒数时它也要一起撤掉
+      if (i % 2 === 1 && i < DIGIT_IDS.length - 1) {
+        html += `<span class="sep${i === 3 ? ' sep--s' : ''}" aria-hidden="true">:</span>`;
+      }
+    });
+    html += '<span class="fallback" id="fallback">00:00:00</span>';
+    clockEl.innerHTML = html;
+
+    digits = DIGIT_IDS.map((id) => document.getElementById(id));
+    digits.forEach((el, i) => setupDigit(el, maxes[i], trend));
+    shown = digits.map(() => -1);
+    fallbackEl = document.getElementById('fallback');
+  }
+
+  /* ---------- 倒计时的取值 ---------- */
+  function countdownSeconds(nowMs) {
+    if (idle) return 0;
+    // 暂停 / 重置时用冻结的剩余时间，跑动时用真实 deadline
+    const ms = cdRun === 'run' ? deadline - nowMs : frozenMs;
+    return Math.max(0, Math.min(MAX_DUR, Math.ceil(ms / 1000)));
+  }
+
+  /* 倒计时上方的当前时间：按格式建 4 或 6 个字符槽，规则与大数字一致 */
+  function buildNowDigits() {
+    if (!nowEl) return;
+
+    if (!readTime) {                       // 没装上 number-flow：留纯文本，交给 paintNow 写
+      nowDigits = [];
+      nowShown = [];
+      return;
+    }
+
+    const ids = state.nowFmt === 'hms' ? NOW_IDS : NOW_IDS.slice(0, 4);
+    let html = '';
+    ids.forEach((id, i) => {
+      html += `<number-flow class="ndigit" id="${id}" data-will-change></number-flow>`;
+      if (i % 2 === 1 && i < ids.length - 1) html += '<span class="sep" aria-hidden="true">:</span>';
+    });
+    nowEl.innerHTML = html;
+
+    nowDigits = ids.map((id) => document.getElementById(id));
+    nowDigits.forEach((el, i) => setupDigit(el, NOW_MAX[i], 1));   // 时间只向前走
+    nowShown = nowDigits.map(() => -1);
+    paintNow(Date.now(), true);
+  }
+
+  function paintNow(nowMs, immediate = false) {
+    if (!nowEl || nowEl.hidden) return;
+
+    const d = new Date(nowMs);
+    const h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+
+    if (!nowDigits.length) {               // 兜底：整串文本
+      const txt = state.nowFmt === 'hms'
+        ? `${pad2(h)}:${pad2(m)}:${pad2(s)}`
+        : `${pad2(h)}:${pad2(m)}`;
+      if (nowEl.textContent !== txt) nowEl.textContent = txt;
+      return;
+    }
+
+    const next = [Math.floor(h / 10), h % 10, Math.floor(m / 10), m % 10];
+    if (state.nowFmt === 'hms') next.push(Math.floor(s / 10), s % 10);
+
+    if (immediate) nowDigits.forEach((el) => { el.animated = false; });
+
+    next.forEach((v, i) => {
+      if (v === nowShown[i]) return;
+      nowShown[i] = v;
+      // i>>1 同样是单位序号：0 时 / 1 分 / 2 秒；i&1 是单位内的位序
+      if (!immediate) jitterTiming(nowDigits[i], i >> 1, i & 1);
+      nowDigits[i].update(v);
+    });
+
+    if (immediate) setTimeout(() => nowDigits.forEach((el) => { el.animated = true; }), 80);
+  }
+
+  function paint(nowMs, immediate = false) {
+    let h, m, s, label;
+
+    paintNow(nowMs, immediate);
+
+    if (state.mode === MODE_CLOCK) {
+      const d = new Date(nowMs);
+      h = d.getHours(); m = d.getMinutes(); s = d.getSeconds();
+      label = state.showSec ? `${h} 时 ${m} 分 ${s} 秒` : `${h} 时 ${m} 分`;
+    } else {
+      const total = countdownSeconds(nowMs);
+      h = Math.floor(total / 3600);
+      m = Math.floor((total % 3600) / 60);
+      s = total % 60;
+      label = finished ? '倒计时结束'
+            : idle ? '倒计时未设置'
+            : state.showSec ? `倒计时剩余 ${h} 时 ${m} 分 ${s} 秒`
+            : `倒计时剩余 ${h} 时 ${m} 分`;
+    }
+
+    clockEl.setAttribute('aria-label', label);
+
+    if (!readTime) {
+      fallbackEl.textContent = state.showSec
+        ? `${pad2(h)}:${pad2(m)}:${pad2(s)}`
+        : `${pad2(h)}:${pad2(m)}`;
+      return;
+    }
+
+    const next = [Math.floor(h / 10), h % 10, Math.floor(m / 10), m % 10, Math.floor(s / 10), s % 10];
+
+    // 只把真正变了的字符交给组件
+    const changed = [];
+    next.forEach((v, i) => { if (v !== shown[i]) changed.push(i); });
+    if (!changed.length) return;
+
+    // 换模式、重置这类跳变直接落位，不滚动
+    if (immediate) digits.forEach((el) => { el.animated = false; });
+
+    changed.forEach((i) => {
+      shown[i] = next[i];
+      // i>>1 就是时间单位序号：0 时 / 1 分 / 2 秒；i&1 是单位内的位序（十位 / 个位）
+      if (!immediate) jitterTiming(digits[i], i >> 1, i & 1);
+      readTime(i, next[i]);
+    });
+
+    if (immediate) setTimeout(() => digits.forEach((el) => { el.animated = true; }), 80);
+  }
+
+  /* ---------- 倒计时的启动 / 结束 ---------- */
+  function armCountdown() {
+    clockEl.classList.remove('is-flash');
+    finished = false;
+    idle = false;
+    deadline = 0;
+    cdRun = 'run';
+    frozenMs = 0;
+
+    const now = Date.now();
+
+    if (state.mode === MODE_COUNT) {
+      if (state.cdMode === CD_UNTIL) {
+        const mins = clockMinutes(state.until);
+        if (mins == null) {
+          idle = true;
+        } else {
+          const target = new Date(now);
+          target.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+          deadline = target.getTime();
+          frozenMs = Math.max(0, deadline - now);
+        }
+      } else if (state.dur > 0) {
+        // 默认停在「待开始」：显示完整时长，按「开始」才走
+        frozenMs = state.dur * 1000;
+        deadline = now + frozenMs;
+        cdRun = 'stop';
+      } else {
+        idle = true;
+      }
+    }
+
+    shown.fill(-1);
+    paint(now, true);                 // 跳变：直接落位
+    updateStatus();
+
+    // 「到指定时刻」：今天这个时刻已经过去 → 直接进入闪动提示
+    if (state.mode === MODE_COUNT && !idle && deadline <= now) finishCountdown();
+    syncRun();
+  }
+
+  /* ---------- 开始 / 暂停 / 重置（「指定时长」用） ---------- */
+  const canControl = () => state.mode === MODE_COUNT && state.cdMode === CD_TIMER;
+
+  function startCountdown() {
+    if (!canControl() || idle || finished || cdRun === 'run' || frozenMs <= 0) return;
+    deadline = Date.now() + frozenMs;
+    cdRun = 'run';
+    lastSecond = -1;                  // 让下一帧立刻按新 deadline 重画
+    lastTotal = -1;
+    shown.fill(-1);
+    paint(Date.now(), true);
+    updateStatus();
+    syncRun();
+  }
+
+  function pauseCountdown() {
+    if (!canControl() || idle || finished || cdRun !== 'run') return;
+    frozenMs = Math.max(0, deadline - Date.now());
+    cdRun = 'pause';
+    paint(Date.now());
+    updateStatus();
+    syncRun();
+  }
+
+  function resetCountdown() {
+    if (!canControl()) return;
+    clockEl.classList.remove('is-flash');
+    finished = false;
+    idle = false;
+
+    const now = Date.now();
+    if (state.dur > 0) {
+      frozenMs = state.dur * 1000;
+      deadline = now + frozenMs;
+    } else {
+      idle = true;
+      deadline = 0;
+      frozenMs = 0;
+    }
+
+    cdRun = 'stop';                   // 停在「未开始」，等按开始
+    lastSecond = -1;
+    lastTotal = -1;
+    shown.fill(-1);
+    paint(now, true);
+    updateStatus();
+    syncRun();
+  }
+
+  /* 三个按钮的可用状态 + 当前该高亮哪个 */
+  function syncRun() {
+    const onTimer = canControl();
+
+    cdActions.hidden = !onTimer;
+
+    const running = onTimer && !idle && !finished && cdRun === 'run';
+    const canStart = onTimer && !idle && !finished && cdRun !== 'run' && frozenMs > 0;
+
+    startBtn.disabled = !canStart;
+    pauseBtn.disabled = !running;
+    cdResetBtn.disabled = !onTimer;
+    startBtn.classList.toggle('btn-primary', canStart);
+    pauseBtn.classList.toggle('btn-primary', running);
+  }
+
+  function finishCountdown() {
+    finished = true;
+    cdRun = 'stop';
+    frozenMs = 0;
+    shown.fill(-1);
+    paint(Date.now(), true);          // 归零
+    clockEl.classList.add('is-flash');
+    updateStatus();
+    syncRun();
+  }
+
+  /* 只在整秒变化时更新，后台标签页回来后自动补上 */
+  let lastSecond = -1;      // 时钟模式：跟墙钟的整秒走
+  let lastTotal = -1;       // 倒计时：跟「剩余秒数」走（deadline 自己的相位）
+  function loop() {
+    const ms = Date.now();
+
+    // 倒计时到点立刻闪，不等下一秒的 tick（暂停 / 已重置时不判）
+    if (state.mode === MODE_COUNT && !idle && !finished && cdRun === 'run' && ms >= deadline) {
+      finishCountdown();
+    }
+
+    const wallSecond = Math.floor(ms / 1000);
+    const wallChanged = wallSecond !== lastSecond;
+    if (wallChanged) lastSecond = wallSecond;
+
+    if (state.mode === MODE_COUNT) {
+      /* 倒计时必须按自己的相位推进：deadline 一般不在墙钟整秒上，
+         若跟着墙钟整秒重画，最后那一秒会被截短（起始偏移越大越短，
+         甚至看不见「1」就直接归零），看起来像「还剩一两秒就跳到结束」。 */
+      if (wallChanged) paintNow(ms);      // 上方「当前时间」仍按墙钟整秒走
+      const total = countdownSeconds(ms);
+      if (total !== lastTotal) {
+        lastTotal = total;
+        paint(ms);
+        updateStatus();
+      }
+    } else if (wallChanged) {
+      paint(ms);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ================= 6. 模式与倒计时控制 ================= */
+  function updateStatus() {
+    if (!cdStatusEl) return;
+    let text = '';
+
+    if (state.mode === MODE_COUNT) {
+      const hms = (total) => `${pad2(Math.floor(total / 3600))}:${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
+      const toClock = (ms) => {
+        const d = new Date(ms);
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      };
+
+      if (idle) {
+        text = state.cdMode === CD_UNTIL ? '先选一个时刻' : '时长需要大于 0 秒';
+      } else if (finished) {
+        text = state.cdMode === CD_UNTIL
+          ? `今天 ${state.until} 已经过了，进入结束提示；换个更晚的时刻`
+          : '已结束，点「重置」再来一次';
+      } else {
+        const total = countdownSeconds(Date.now());
+        if (cdRun === 'pause') {
+          text = `已暂停 · 剩余 ${hms(total)}，点「开始」继续`;
+        } else if (cdRun === 'stop') {
+          text = total > 0
+            ? `待开始 ${hms(total)}，点「开始」`
+            : '时长需要大于 0 秒';
+        } else {
+          text = `还有 ${hms(total)}`;
+          // 用真实归零时刻：暂停过再继续会把结束时间顺延，这里据实显示
+          text += `（到 ${toClock(deadline)}）`;
+        }
+      }
+    }
+
+    cdStatusEl.textContent = text;
+    cdStatusEl.hidden = !text;
+  }
+
+  /* 秒数：时钟与倒计时共用，只动大数字，倒计时状态行仍按完整时分秒显示 */
+  function syncSec() {
+    clockEl.classList.toggle('no-sec', !state.showSec);
+    btnSecOn.setAttribute('aria-pressed', String(state.showSec));
+    btnSecOff.setAttribute('aria-pressed', String(!state.showSec));
+    valSec.textContent = state.showSec ? '显示' : '隐藏';
+  }
+
+  function setShowSec(on) {
+    if (state.showSec === on) return;
+    state.showSec = on;
+    syncSec();
+    fitToStage();             // 少两位数字，可用宽度变了
+    readout();
+    paint(Date.now(), true);  // 关掉再打开时直接落位，别把攒下的秒数滚一遍
+    updateStatus();
+    persist();
+  }
+
+  /* 当前时间：只在倒计时模式里有意义，开关 / 格式同步到面板 */
+  function syncNow() {
+    const onCount = state.mode === MODE_COUNT;
+    nowBox.hidden = !onCount;
+
+    btnNowOn.setAttribute('aria-pressed', String(state.nowOn));
+    btnNowOff.setAttribute('aria-pressed', String(!state.nowOn));
+    btnFmtHm.setAttribute('aria-pressed', String(state.nowFmt === 'hm'));
+    btnFmtHms.setAttribute('aria-pressed', String(state.nowFmt === 'hms'));
+    nowOpts.hidden = !state.nowOn;
+    valNow.textContent = state.nowOn ? '显示' : '隐藏';
+
+    const show = onCount && state.nowOn;
+    if (nowEl.hidden !== !show) {
+      nowEl.hidden = !show;
+      // 重新出现时直接落位，别把攒下的这一分钟滚一遍
+      if (show) { nowShown = nowDigits.map(() => -1); paintNow(Date.now(), true); }
+    }
+  }
+
+  function syncMode() {
+    const onCount = state.mode === MODE_COUNT;
+    btnClock.setAttribute('aria-pressed', String(!onCount));
+    btnCount.setAttribute('aria-pressed', String(onCount));
+    cdBox.hidden = !onCount;
+    valMode.textContent = onCount ? '倒计时' : '时钟';
+
+    const onTimer = state.cdMode === CD_TIMER;
+    btnTimer.setAttribute('aria-pressed', String(onTimer));
+    btnUntil.setAttribute('aria-pressed', String(!onTimer));
+    paneTimer.hidden = !onTimer;
+    paneUntil.hidden = onTimer;
+
+    // 光标停在输入框里时不要回写，否则会把正在输入的数字冲掉
+    if (document.activeElement !== durH) durH.value = String(Math.floor(state.dur / 3600));
+    if (document.activeElement !== durM) durM.value = String(Math.floor((state.dur % 3600) / 60));
+    if (document.activeElement !== durS) durS.value = String(state.dur % 60);
+    if (document.activeElement !== untilTime) untilTime.value = state.until;
+
+    syncNow();
+    updateStatus();
+    syncRun();
+  }
+
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    state.mode = mode;
+    if (readTime) buildDigits();       // 时十位上限不同，字符要重建
+    armCountdown();
+    syncMode();
+    fitToStage();
+    readout();
+    persist();
+  }
+
+  function setCdMode(mode) {
+    if (state.cdMode === mode) return;
+    state.cdMode = mode;
+    armCountdown();
+    syncMode();
+    persist();
+  }
+
+  function readDuration() {
+    const pick = (el, hi) => {
+      const n = parseInt(el.value, 10);
+      return Number.isFinite(n) ? Math.min(hi, Math.max(0, n)) : 0;
+    };
+    state.dur = pick(durH, 99) * 3600 + pick(durM, 59) * 60 + pick(durS, 59);
+    armCountdown();
+    persist();
+  }
+
+  function setNow(on) {
+    if (state.nowOn === on) return;
+    state.nowOn = on;
+    applySettings();
+  }
+
+  function setNowFmt(fmt) {
+    if (state.nowFmt === fmt) return;
+    state.nowFmt = fmt;
+    buildNowDigits();                 // 4 位 ↔ 6 位，槽位要重建
+    applySettings();
+  }
+
+  btnClock.addEventListener('click', () => setMode(MODE_CLOCK));
+  btnCount.addEventListener('click', () => setMode(MODE_COUNT));
+  btnTimer.addEventListener('click', () => setCdMode(CD_TIMER));
+  btnUntil.addEventListener('click', () => setCdMode(CD_UNTIL));
+  startBtn.addEventListener('click', () => startCountdown());
+  pauseBtn.addEventListener('click', () => pauseCountdown());
+  cdResetBtn.addEventListener('click', () => resetCountdown());
+  btnNowOn.addEventListener('click', () => setNow(true));
+  btnNowOff.addEventListener('click', () => setNow(false));
+  btnFmtHm.addEventListener('click', () => setNowFmt('hm'));
+  btnFmtHms.addEventListener('click', () => setNowFmt('hms'));
+  btnSecOn.addEventListener('click', () => setShowSec(true));
+  btnSecOff.addEventListener('click', () => setShowSec(false));
+
+  [durH, durM, durS].forEach((el) => {
+    el.addEventListener('input', readDuration);
+    el.addEventListener('blur', () => setTimeout(syncMode, 0));   // 失焦时把数字规范化
+  });
+
+  untilTime.addEventListener('input', () => {
+    if (!isClockStr(untilTime.value)) return;
+    state.until = untilTime.value;
+    armCountdown();
+    persist();
+  });
+
+  /* ================= 7. 启动 ================= */
+  /* Primer 的样式表来自 CDN，被 CSP 挡住时会静默失效（按钮没了边框和内边距）。
+     量一下 .btn 的圆角：Primer 会给 6px，浏览器默认是 0，据此决定要不要上缺省皮肤。 */
+  (function detectPrimer() {
+    const probe = document.createElement('button');
+    probe.className = 'btn btn-sm';
+    probe.tabIndex = -1;
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+    const radius = parseFloat(getComputedStyle(probe).borderTopLeftRadius) || 0;
+    probe.remove();
+    root.classList.toggle('no-primer', !(radius > 0));
+  })();
+
+  applySettings();                          // 先把配色 / 字轴铺上去，避免闪一下
+
+  (async () => {
+    const [ok] = await Promise.all([loadNumberFlow(), loadEasing()]);
+
+    if (ok) {
+      readTime = (i, v) => digits[i].update(v);
+      buildDigits();                         // 按当前模式（时十位 2 或 9）建字符
+      buildNowDigits();                      // 上方小时钟同样拆成字符槽
+    } else {
+      clockEl.classList.add('no-flow');
+    }
+
+    // 等字体就绪再出数字：number-flow 要按真实字体量字宽，否则会错位
+    const fontsReady = (document.fonts && document.fonts.ready)
+      ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))])
+      : Promise.resolve();
+    await fontsReady;
+
+    armCountdown();                          // 首帧直接出现；到点就立刻进闪动
+    lastSecond = Math.floor(Date.now() / 1000);
+    lastTotal = state.mode === MODE_COUNT ? countdownSeconds(Date.now()) : -1;
+    document.documentElement.classList.add('ready');
+    fitToStage();                            // 字体到位后重新算一次可用宽度
+    readout();
+
+    requestAnimationFrame(loop);
+  })();
+
+  /* ================= 8. 窗口尺寸变化 ================= */
+  let resizeTimer = 0;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      fitToStage();
+      readout();
+      shown.fill(-1);                        // 强制六个字符都重排一次（同值不播动画）
+      paint(Date.now(), true);
+      updateStatus();
+    }, 140);
+  });
+</script>
+</body>
+</html>

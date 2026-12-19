@@ -22,9 +22,12 @@
 <meta name="apple-mobile-web-app-title" content="时钟">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://esm.sh">
+
+<!-- 时钟默认字体（Google Sans Flex）提前拉：它是唯一的大文件（约 1MB），
+     不预载的话首帧会用回退字体画一遍再换字形，看起来就是开机抖一下 -->
+<link rel="preload" href="./fonts/gs-flex.woff2" as="font" type="font/woff2" crossorigin>
 
 <!-- 运行时依赖本地化（vendor/），部署到 GitHub Pages / 离线打开都不必访问 CDN；
      只分发单个 HTML 文件时本地文件不存在，onerror 会自动换回 CDN 版本 -->
@@ -38,17 +41,16 @@
 <!-- 字体：面板用 Google Sans 标准版（opsz 固定 17）；
      时钟区可在九种字体之间切换（Google Sans Flex / Google Sans / IBM Plex / IBM Plex Serif /
      Roboto / Roboto Serif / Roboto Mono / Saira / GST Mono） -->
-<!-- 字体：全部用内联 @font-face（latin 子集）直接指向 fonts.gstatic.com 的 woff2。
-     不引远程 CSS 的原因：WorkBuddy 预览页的 CSP 只允许 style-src 'self'，
-     远程样式表会被挡掉导致整套字体（以及可变轴）静默失效；font-src 允许 https，
-     所以直接写 @font-face 既能过 CSP，也少一次阻塞渲染的请求。 -->
+<!-- 字体：全部用内联 @font-face（latin 子集）指向仓库内的 ./fonts/*.woff2。
+     不放远程 CSS 的原因：预览环境的 CSP 只允许 style-src 'self'，远程样式表会被挡掉，
+     整套字体（以及可变轴）会静默失效。文件自托管后也不再依赖 fonts.gstatic.com。 -->
 <style>
   /* latin */ @font-face {
   font-family: 'Google Sans';
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/googlesans/v77/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhWdRPjIUvbQoi-E.woff2) format('woff2');
+  src: url(./fonts/gs.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -57,7 +59,7 @@
   font-weight: 1 1000;
   font-stretch: 25% 151%;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/googlesansflex/v28/t5t7IQcYNIWbFgDgAAzZ34auoVyXupymfzUZp2Y.woff2) format('woff2');
+  src: url(./fonts/gs-flex.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -66,7 +68,7 @@
   font-weight: 100 700;
   font-stretch: 75% 100%;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/zYXgKVElMYYaJe8bpLHnCwDKhdHeFaxOedc.woff2) format('woff2');
+  src: url(./fonts/plex.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -74,7 +76,7 @@
   font-style: normal;
   font-weight: 100;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizBREVNn1dOx-zrZ2X3pZvkTi186zUTjnTLgNs.woff2) format('woff2');
+  src: url(./fonts/plex-serif.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -82,7 +84,7 @@
   font-style: normal;
   font-weight: 200;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3Q-iI0q1vjitOh.woff2) format('woff2');
+  src: url(./fonts/plex-serif-2.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -90,7 +92,7 @@
   font-style: normal;
   font-weight: 300;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi20-SI0q1vjitOh.woff2) format('woff2');
+  src: url(./fonts/plex-serif-3.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -98,7 +100,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizDREVNn1dOx-zrZ2X3pZvkTiUf2zcZiVbJ.woff2) format('woff2');
+  src: url(./fonts/plex-serif-4.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -106,7 +108,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3s-CI0q1vjitOh.woff2) format('woff2');
+  src: url(./fonts/plex-serif-5.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -114,7 +116,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3A_yI0q1vjitOh.woff2) format('woff2');
+  src: url(./fonts/plex-serif-6.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -122,7 +124,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi2k_iI0q1vjitOh.woff2) format('woff2');
+  src: url(./fonts/plex-serif-7.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -131,7 +133,7 @@
   font-weight: 100 900;
   font-stretch: 100%;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/roboto/v51/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBHMdazQ.woff2) format('woff2');
+  src: url(./fonts/roboto.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -139,7 +141,7 @@
   font-style: normal;
   font-weight: 100 700;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/robotomono/v31/L0x5DF4xlVMF-BfR8bXMIjhLq3-cXbKD.woff2) format('woff2');
+  src: url(./fonts/roboto-mono.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -148,7 +150,7 @@
   font-weight: 100 900;
   font-stretch: 50% 150%;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/robotoserif/v18/R70IjywflP6FLr3gZx7K8UyuXDs9zVwDmXCb8lxYqGeKdLFX6YM.woff2) format('woff2');
+  src: url(./fonts/roboto-serif.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -157,7 +159,7 @@
   font-weight: 100 900;
   font-stretch: 50% 125%;
   font-display: swap;
-  src: url(https://fonts.gstatic.com/s/saira/v23/memwYa2wxmKQyNknTZM_ULUe.woff2) format('woff2');
+  src: url(./fonts/saira.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 </style>
@@ -867,23 +869,23 @@
           </div>
           <div class="st-fonts" role="group" aria-label="时钟字体">
             <button type="button" class="btn btn-sm st-font" data-font="flex" aria-pressed="true"
-                    style="font-family:'Google Sans Flex',sans-serif" title="Google Sans Flex：字重 1–1000、字宽 25–151、圆角 0–100">GS Flex</button>
+                    data-prev-font="'Google Sans Flex',sans-serif" title="Google Sans Flex：字重 1–1000、字宽 25–151、圆角 0–100">GS Flex</button>
             <button type="button" class="btn btn-sm st-font" data-font="gsans" aria-pressed="false"
-                    style="font-family:'Google Sans',sans-serif" title="Google Sans：字重 400–700，无字宽与圆角轴">Google Sans</button>
+                    data-prev-font="'Google Sans',sans-serif" title="Google Sans：字重 400–700，无字宽与圆角轴">Google Sans</button>
             <button type="button" class="btn btn-sm st-font" data-font="plex" aria-pressed="false"
-                    style="font-family:'IBM Plex Sans',sans-serif" title="IBM Plex Sans：字重 100–700、字宽 75–100">IBM Plex</button>
+                    data-prev-font="'IBM Plex Sans',sans-serif" title="IBM Plex Sans：字重 100–700、字宽 75–100">IBM Plex</button>
             <button type="button" class="btn btn-sm st-font" data-font="pserif" aria-pressed="false"
-                    style="font-family:'IBM Plex Serif',serif" title="IBM Plex Serif：静态字重 100–700（七档，滑块取最近一档）">IBM Plex Serif</button>
+                    data-prev-font="'IBM Plex Serif',serif" title="IBM Plex Serif：静态字重 100–700（七档，滑块取最近一档）">IBM Plex Serif</button>
             <button type="button" class="btn btn-sm st-font" data-font="roboto" aria-pressed="false"
-                    style="font-family:'Roboto',sans-serif" title="Roboto：字重 100–900">Roboto</button>
+                    data-prev-font="'Roboto',sans-serif" title="Roboto：字重 100–900">Roboto</button>
             <button type="button" class="btn btn-sm st-font" data-font="serif" aria-pressed="false"
-                    style="font-family:'Roboto Serif',serif" title="Roboto Serif：字重 100–900、字宽 50–150、opsz 8–144，启用 lnum 等高数字">Roboto Serif</button>
+                    data-prev-font="'Roboto Serif',serif" title="Roboto Serif：字重 100–900、字宽 50–150、opsz 8–144，启用 lnum 等高数字">Roboto Serif</button>
             <button type="button" class="btn btn-sm st-font" data-font="mono" aria-pressed="false"
-                    style="font-family:'Roboto Mono',monospace" title="Roboto Mono：字重 100–700，天然等宽">Roboto Mono</button>
+                    data-prev-font="'Roboto Mono',monospace" title="Roboto Mono：字重 100–700，天然等宽">Roboto Mono</button>
             <button type="button" class="btn btn-sm st-font" data-font="saira" aria-pressed="false"
-                    style="font-family:'Saira',sans-serif" title="Saira：字重 100–900、字宽 50–125">Saira</button>
+                    data-prev-font="'Saira',sans-serif" title="Saira：字重 100–900、字宽 50–125">Saira</button>
             <button type="button" class="btn btn-sm st-font" data-font="gst" aria-pressed="false"
-                    style="font-family:'GST Mono',monospace" title="GST Mono：内嵌等宽字体，字重 100–1000">GST Mono</button>
+                    data-prev-font="'GST Mono',monospace" title="GST Mono：内嵌等宽字体，字重 100–1000">GST Mono</button>
           </div>
         </section>
 
@@ -1528,9 +1530,22 @@
   /* ================= 3. 面板开关 ================= */
   let panelOpen = false;
 
+  /* 字体选择器里每个按钮用自身字体写标签，等于逼浏览器把九套字体全下下来。
+     它们在首屏并不需要（面板是关着的），所以等到第一次打开面板再套上字体，
+     免得开机就先拉 1.7MB 字体、还让 document.fonts.ready 一直等到九套齐全。 */
+  let fontPreviewsOn = false;
+  function applyFontPreviews() {
+    if (fontPreviewsOn) return;
+    fontPreviewsOn = true;
+    for (const b of document.querySelectorAll('.st-font[data-prev-font]')) {
+      b.style.fontFamily = b.dataset.prevFont;
+    }
+  }
+
   function setPanel(on) {
     if (on === panelOpen) return;
     panelOpen = on;
+    if (on) applyFontPreviews();
     document.body.classList.toggle('is-panel', on);
     panelEl.inert = !on;
     panelEl.setAttribute('aria-hidden', on ? 'false' : 'true');
@@ -2265,11 +2280,17 @@
       clockEl.classList.add('no-flow');
     }
 
-    // 等字体就绪再出数字：number-flow 要按真实字体量字宽，否则会错位
-    const fontsReady = (document.fonts && document.fonts.ready)
-      ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))])
+    /* 只等「当前时钟字体」就绪就够：number-flow 要按真实字体量字宽，否则字符错位。
+       刻意不等 document.fonts.ready —— 那是全站字体，面板里九套预览字体一挂上，
+       就会平白多等一两秒才出数字。 */
+    const face = FONTS[state.font] || FONTS.flex;
+    const clockFaceReady = (document.fonts && document.fonts.load)
+      ? Promise.race([
+          document.fonts.load(`16px ${face.stack}`, '0123456789').then(() => {}, () => {}),
+          new Promise(r => setTimeout(r, 1500))
+        ])
       : Promise.resolve();
-    await fontsReady;
+    await clockFaceReady;
 
     armCountdown();                          // 首帧直接出现；到点就立刻进闪动
     lastSecond = Math.floor(Date.now() / 1000);

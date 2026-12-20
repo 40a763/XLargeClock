@@ -25,9 +25,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://esm.sh">
 
-<!-- 时钟默认字体（Google Sans Flex）提前拉：它是唯一的大文件（约 1MB），
+<!-- 时钟默认字体（Google Sans FUI）提前拉：它是唯一的大文件（约 730KB），
      不预载的话首帧会用回退字体画一遍再换字形，看起来就是开机抖一下 -->
-<link rel="preload" href="./fonts/gs-flex.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/gs-fui.woff2" as="font" type="font/woff2" crossorigin>
 
 <!-- 运行时依赖本地化（vendor/），部署到 GitHub Pages / 离线打开都不必访问 CDN；
      只分发单个 HTML 文件时本地文件不存在，onerror 会自动换回 CDN 版本 -->
@@ -39,7 +39,7 @@
       onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@primer/css@21.5.0/dist/primer.css'">
 
 <!-- 字体：面板用 Google Sans 标准版（opsz 固定 17）；
-     时钟区可在九种字体之间切换（Google Sans Flex / Google Sans / IBM Plex / IBM Plex Serif /
+     时钟区可在九种字体之间切换（Google Sans FUI / Google Sans / IBM Plex / IBM Plex Serif /
      Roboto / Roboto Serif / Roboto Mono / Saira / GST Mono） -->
 <!-- 字体：全部用内联 @font-face（latin 子集）指向仓库内的 ./fonts/*.woff2。
      不放远程 CSS 的原因：预览环境的 CSP 只允许 style-src 'self'，远程样式表会被挡掉，
@@ -54,12 +54,12 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
-  font-family: 'Google Sans Flex';
+  font-family: 'Google Sans FUI';
   font-style: oblique 0deg 10deg;
   font-weight: 1 1000;
   font-stretch: 25% 151%;
   font-display: swap;
-  src: url(./fonts/gs-flex.woff2) format('woff2');
+  src: url(./fonts/gs-fui.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
   /* latin */ @font-face {
@@ -236,7 +236,7 @@
     align-items: center;
 
     /* 大数字与上方的当前时间共用一个字体栈，可在面板里切换 */
-    font-family: var(--clock-font, "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-family: var(--clock-font, "Google Sans FUI", "Helvetica Neue", Helvetica, Arial, sans-serif);
 
     /* 字号：取可用宽度的 21.5% 与视口高度的 55% 中较小者，再乘用户倍率与自动收缩系数 */
     font-size: calc(var(--fs-k) * var(--fit) * min(21.5vw, 55vh));
@@ -544,6 +544,22 @@
     color: var(--fgColor-default, #1f2328);
     font-weight: 500;
   }
+
+  /* 字体专属的可选特性（Google Sans FUI 的 ss04 / zero）：无此特性的字体下整块隐藏 */
+  .st-feats { margin-top: 10px; }
+  .st-feats[hidden] { display: none; }
+  .st-glyph {
+    display: inline-block;
+    min-width: 1em;
+    margin-right: 3px;
+    font-family: 'Google Sans FUI', sans-serif;
+    font-size: 14px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .st-glyph--ss04 { font-feature-settings: "ss04" 1; }
+  .st-glyph--zero { font-feature-settings: "zero" 1; }
 
   /* 当前字体没有的可变轴：整块淡出、滑块禁用 */
   .is-axis-off .st-label,
@@ -865,11 +881,11 @@
         <section class="st-field">
           <div class="st-top">
             <span class="st-label">字体</span>
-            <span class="st-val" id="valFont">Google Sans Flex</span>
+            <span class="st-val" id="valFont">Google Sans FUI</span>
           </div>
           <div class="st-fonts" role="group" aria-label="时钟字体">
-            <button type="button" class="btn btn-sm st-font" data-font="flex" aria-pressed="true"
-                    data-prev-font="'Google Sans Flex',sans-serif" title="Google Sans Flex：字重 1–1000、字宽 25–151、圆角 0–100">GS Flex</button>
+            <button type="button" class="btn btn-sm st-font" data-font="fui" aria-pressed="true"
+                    data-prev-font="'Google Sans FUI',sans-serif" title="Google Sans FUI：字重 1–1000、字宽 25–151、圆角 0–100，可开 ss04 / zero">GS FUI</button>
             <button type="button" class="btn btn-sm st-font" data-font="gsans" aria-pressed="false"
                     data-prev-font="'Google Sans',sans-serif" title="Google Sans：字重 400–700，无字宽与圆角轴">Google Sans</button>
             <button type="button" class="btn btn-sm st-font" data-font="plex" aria-pressed="false"
@@ -886,6 +902,17 @@
                     data-prev-font="'Saira',sans-serif" title="Saira：字重 100–900、字宽 50–125">Saira</button>
             <button type="button" class="btn btn-sm st-font" data-font="gst" aria-pressed="false"
                     data-prev-font="'GST Mono',monospace" title="GST Mono：内嵌等宽字体，字重 100–1000">GST Mono</button>
+          </div>
+
+          <div class="st-feats" id="featBox" hidden>
+            <div class="st-top">
+              <span class="st-label">字体特性</span>
+              <span class="st-val" id="valFeat">关闭</span>
+            </div>
+            <div class="st-seg BtnGroup" role="group" aria-label="字体特性">
+              <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnSs04" aria-pressed="false" title="ss04：开顶的 4"><span class="st-glyph st-glyph--ss04" aria-hidden="true">4</span>ss04</button>
+              <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnZero" aria-pressed="false" title="zero：带斜线的 0"><span class="st-glyph st-glyph--zero" aria-hidden="true">0</span>zero</button>
+            </div>
           </div>
         </section>
 
@@ -1102,12 +1129,15 @@
   const CD_TIMER = 'timer', CD_UNTIL = 'until';
 
   /* 时钟可用的字体。可变轴范围决定滑块的上下限，没有的轴会自动禁用；
-     feat 是 font-feature-settings（Roboto Serif 用 lnum 把旧式数字换成等高数字）。 */
+     feat 是 font-feature-settings（Roboto Serif 用 lnum 把旧式数字换成等高数字）；
+     optFeat 是面板里可开关的 OpenType 特性（Google Sans FUI 的 ss04 / zero）。 */
   const FONTS = {
-    flex: {
-      name: 'Google Sans Flex', stack: '"Google Sans Flex"',
-      css: '"Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
-      wght: [100, 1000], wdth: [25, 151], rond: [0, 100], opsz: true, slnt: true, feat: 'normal', dy: .022
+    // 旧版存档里的 'flex'（已弃用的 Google Sans Flex）在 loadSettings 里迁到 fui
+    fui: {
+      name: 'Google Sans FUI', stack: '"Google Sans FUI"',
+      css: '"Google Sans FUI", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      wght: [100, 1000], wdth: [25, 151], rond: [0, 100], opsz: true, slnt: true,
+      feat: '"tnum" 1', optFeat: ['ss04', 'zero'], dy: .022
     },
     gsans: {
       name: 'Google Sans', stack: '"Google Sans"',
@@ -1116,12 +1146,12 @@
     },
     plex: {
       name: 'IBM Plex Sans', stack: '"IBM Plex Sans"',
-      css: '"IBM Plex Sans", "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      css: '"IBM Plex Sans", "Google Sans FUI", "Helvetica Neue", Helvetica, Arial, sans-serif',
       wght: [100, 700], wdth: [75, 100], rond: null, opsz: false, feat: 'normal', dy: -.029
     },
     roboto: {
       name: 'Roboto', stack: '"Roboto"',
-      css: '"Roboto", "Google Sans Flex", Helvetica, Arial, sans-serif',
+      css: '"Roboto", "Google Sans FUI", Helvetica, Arial, sans-serif',
       wght: [100, 900], wdth: null, rond: null, opsz: false, feat: 'normal', dy: .017
     },
     serif: {
@@ -1136,7 +1166,7 @@
     },
     saira: {
       name: 'Saira', stack: '"Saira"',
-      css: '"Saira", "Google Sans Flex", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      css: '"Saira", "Google Sans FUI", "Helvetica Neue", Helvetica, Arial, sans-serif',
       wght: [100, 900], wdth: [50, 125], rond: null, opsz: false, feat: 'normal', dy: .003
     },
     pserif: {
@@ -1155,8 +1185,10 @@
   };
 
   const DEFAULTS = {
-    font: 'flex', fs: 100, wght: 500, wdth: 100, slnt: 0, rond: 0, paper: '#ffffff', ink: '#000000',
+    font: 'fui', fs: 100, wght: 500, wdth: 100, slnt: 0, rond: 0, paper: '#ffffff', ink: '#000000',
     mode: MODE_CLOCK, cdMode: CD_TIMER, dur: 300, until: '21:30',
+    // Google Sans FUI 的可选字体特性（其它字体下不生效）
+    ss04: false, zero: false,
     // 倒计时上方的当前时间
     showSec: true,                       // 大数字是否显示秒（时钟 / 倒计时共用）
     nowOn: true, nowFmt: 'hm', nowFs: 34, nowGap: 25,
@@ -1201,7 +1233,10 @@
     if (typeof raw.nowOn === 'boolean') s.nowOn = raw.nowOn;
     if (typeof raw.showSec === 'boolean') s.showSec = raw.showSec;
     if (raw.nowFmt === 'hm' || raw.nowFmt === 'hms') s.nowFmt = raw.nowFmt;
-    if (FONTS[raw.font]) s.font = raw.font;
+    if (raw.font === 'flex') s.font = 'fui';       // 旧版存档的字体键
+    else if (FONTS[raw.font]) s.font = raw.font;
+    if (typeof raw.ss04 === 'boolean') s.ss04 = raw.ss04;
+    if (typeof raw.zero === 'boolean') s.zero = raw.zero;
     return s;
   }
 
@@ -1209,7 +1244,7 @@
 
   /* 把各轴的值收进当前字体的范围：比如换成 Google Sans 后 1000 的字重没有意义 */
   function clampToFont() {
-    const f = FONTS[state.font] || FONTS.flex;
+    const f = FONTS[state.font] || FONTS.fui;
     state.wght = clamp(state.wght, f.wght);
     state.nowWght = clamp(state.nowWght, f.wght);
     if (f.wdth) {
@@ -1258,6 +1293,10 @@
   const hexInk = document.getElementById('hexInk');
   const presetBtns = [...document.querySelectorAll('.st-preset')];
   const fontBtns = [...document.querySelectorAll('.st-font')];
+  const featBox = document.getElementById('featBox');
+  const btnSs04 = document.getElementById('btnSs04');
+  const btnZero = document.getElementById('btnZero');
+  const valFeat = document.getElementById('valFeat');
 
   // 模式与倒计时控件
   const btnClock = document.getElementById('btnClock');
@@ -1306,7 +1345,7 @@
 
   /* 某个轴在当前字体下的取值范围；当前字体没有这个轴时返回 null（滑块置灰） */
   function axisRange(key) {
-    const f = FONTS[state.font] || FONTS.flex;
+    const f = FONTS[state.font] || FONTS.fui;
     if (key === 'wght' || key === 'nowWght') return f.wght;
     if (key === 'wdth' || key === 'nowWdth') return f.wdth;
     if (key === 'rond' || key === 'nowRond') return f.rond;
@@ -1320,17 +1359,27 @@
     return ((v - lo) / (hi - lo)) * 100;
   }
 
+  /* 当前字体的 font-feature-settings：基础特性 + 该字体支持的可选开关（Google Sans FUI 的 ss04 / zero） */
+  function featString(f) {
+    const parts = [];
+    if (f.feat && f.feat !== 'normal') parts.push(f.feat);
+    for (const tag of (f.optFeat || [])) {
+      if (state[tag]) parts.push(`"${tag}" 1`);
+    }
+    return parts.length ? parts.join(', ') : 'normal';
+  }
+
   function applySettings() {
-    const f = FONTS[state.font] || FONTS.flex;
+    const f = FONTS[state.font] || FONTS.fui;
     root.classList.toggle('is-static-wght', !!f.staticWght);
     root.style.setProperty('--clock-font', f.css);
-    root.style.setProperty('--clock-feat', f.feat);
+    root.style.setProperty('--clock-feat', featString(f));
     root.style.setProperty('--clock-dy', `${f.dy}em`);
     root.style.setProperty('--fs-k', String(state.fs / 100));
     root.style.setProperty('--wght', String(state.wght));
     root.style.setProperty('--wdth', String(state.wdth));
     root.style.setProperty('--rond', String(state.rond));
-    // 只有 Google Sans Flex 带真的 slnt 轴；其余字体交给几何斜切（skewX）模拟，
+    // 只有 Google Sans FUI 带真的 slnt 轴；其余字体交给几何斜切（skewX）模拟，
     // 否则「倾斜」滑块在它们身上是完全没反应的死控件
     const hasSlnt = !!f.slnt;
     root.style.setProperty('--slant', hasSlnt ? `${Math.abs(state.slnt)}deg` : '0deg');
@@ -1362,6 +1411,15 @@
     fitToStage();
     readout();
     persist();
+  }
+
+  /* 字体可选特性（ss04 / zero）：改状态后整体重算，字形/字宽变了要重新 fit 并居中 */
+  function setOptFeat(tag, on) {
+    const f = FONTS[state.font] || FONTS.fui;
+    if (!f.optFeat || !f.optFeat.includes(tag)) return;
+    if (state[tag] === on) return;
+    state[tag] = on;
+    applySettings();
   }
 
   /* 换字体：先把数值收进新字体的轴范围，再等字体文件到位后重新量一遍字号与居中 */
@@ -1480,13 +1538,25 @@
       rng.style.setProperty('--fill', off ? '0%' : `${fillPercent(key, v)}%`);
     }
 
-    const font = FONTS[state.font] || FONTS.flex;
+    const font = FONTS[state.font] || FONTS.fui;
     document.getElementById('valFont').textContent = font.name;
     for (const btn of fontBtns) {
       const on = btn.dataset.font === state.font;
       btn.classList.toggle('is-on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+
+    // 字体专属特性：只有带 optFeat 的字体（Google Sans FUI）才显示开关
+    const optFeat = font.optFeat || [];
+    featBox.hidden = !optFeat.length;
+    for (const [tag, btn] of [['ss04', btnSs04], ['zero', btnZero]]) {
+      const supported = optFeat.includes(tag);
+      const on = supported && !!state[tag];
+      btn.disabled = !supported;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    valFeat.textContent = optFeat.filter(t => state[t]).join(' + ') || '关闭';
 
     if (document.activeElement !== pickPaper) pickPaper.value = state.paper;
     if (document.activeElement !== pickInk) pickInk.value = state.ink;
@@ -1644,6 +1714,8 @@
   fontBtns.forEach(btn => {
     btn.addEventListener('click', () => setFont(btn.dataset.font));
   });
+  btnSs04.addEventListener('click', () => setOptFeat('ss04', !state.ss04));
+  btnZero.addEventListener('click', () => setOptFeat('zero', !state.zero));
 
   /* ================= 5. 时钟 / 倒计时 ================= */
   const DIGIT_IDS = ['h1', 'h0', 'm1', 'm0', 's1', 's0'];
@@ -2283,7 +2355,7 @@
     /* 只等「当前时钟字体」就绪就够：number-flow 要按真实字体量字宽，否则字符错位。
        刻意不等 document.fonts.ready —— 那是全站字体，面板里九套预览字体一挂上，
        就会平白多等一两秒才出数字。 */
-    const face = FONTS[state.font] || FONTS.flex;
+    const face = FONTS[state.font] || FONTS.fui;
     const clockFaceReady = (document.fonts && document.fonts.load)
       ? Promise.race([
           document.fonts.load(`16px ${face.stack}`, '0123456789').then(() => {}, () => {}),

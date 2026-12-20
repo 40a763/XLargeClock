@@ -1037,6 +1037,18 @@
 
         <section class="st-field">
           <div class="st-top">
+            <span class="st-label">滚动动效</span>
+            <span class="st-val" id="valMotion">全部滚动</span>
+          </div>
+          <div class="st-seg BtnGroup" role="group" aria-label="滚动动效">
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnMotionFull" aria-pressed="true" title="所有变化的数字都滚动">全部滚动</button>
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnMotionNoSec" aria-pressed="false" title="时、分照常滚动，秒位直接切换">秒数不滚动</button>
+            <button type="button" class="btn btn-sm BtnGroup-item st-seg__btn" id="btnMotionOff" aria-pressed="false" title="关闭滚动效果，所有数字直接切换">关闭滚动</button>
+          </div>
+        </section>
+
+        <section class="st-field">
+          <div class="st-top">
             <label class="st-label" for="rngFs">字号</label>
             <span class="st-val" id="valFs">100%</span>
           </div>
@@ -1191,6 +1203,8 @@
     ss04: false, zero: false,
     // 倒计时上方的当前时间
     showSec: true,                       // 大数字是否显示秒（时钟 / 倒计时共用）
+    // 滚动动效：full 全部滚动 / noSec 秒位直接切换（时、分照常滚动）/ off 关闭滚动（全部直接切换）
+    motion: 'full',
     nowOn: true, nowFmt: 'hm', nowFs: 34, nowGap: 25,
     nowWght: 500, nowWdth: 100, nowSlnt: 0, nowRond: 0
   };
@@ -1232,6 +1246,7 @@
     if (isClockStr(raw.until)) s.until = String(raw.until).padStart(5, '0');
     if (typeof raw.nowOn === 'boolean') s.nowOn = raw.nowOn;
     if (typeof raw.showSec === 'boolean') s.showSec = raw.showSec;
+    if (raw.motion === 'full' || raw.motion === 'noSec' || raw.motion === 'off') s.motion = raw.motion;
     if (raw.nowFmt === 'hm' || raw.nowFmt === 'hms') s.nowFmt = raw.nowFmt;
     if (raw.font === 'flex') s.font = 'fui';       // 旧版存档的字体键
     else if (FONTS[raw.font]) s.font = raw.font;
@@ -1327,6 +1342,10 @@
   const btnSecOn = document.getElementById('btnSecOn');
   const btnSecOff = document.getElementById('btnSecOff');
   const valSec = document.getElementById('valSec');
+  const btnMotionFull = document.getElementById('btnMotionFull');
+  const btnMotionNoSec = document.getElementById('btnMotionNoSec');
+  const btnMotionOff = document.getElementById('btnMotionOff');
+  const valMotion = document.getElementById('valMotion');
   const btnNowOn = document.getElementById('btnNowOn');
   const btnNowOff = document.getElementById('btnNowOff');
   const btnFmtHm = document.getElementById('btnFmtHm');
@@ -1570,6 +1589,7 @@
     }
 
     syncMode();
+    syncMotion();
   }
 
   /* 读当前真实字号，换算 opsz（浏览器对 auto 的取值就是字号 px，夹在 6–144） */
@@ -1742,10 +1762,6 @@
   const ROLL_SPRINGS = ['spring(1, 970, 50, 0)', 'spring(1, 1060, 52, 0)', 'spring(1, 900, 46, 0)'];
   const SPIN_SPRINGS = ['spring(1, 800, 46, 0)', 'spring(1, 880, 49, 0)'];
 
-  /* 回弹（弹簧末段那一下轻微过冲）不再每次都出现：每次滚动前掷一次骰子，
-     只有 BOUNCE_CHANCE 的概率走弹簧曲线，其余走平滑减速的贝塞尔。 */
-  const BOUNCE_CHANCE = 0.25;
-
   // 每段动画的微扰：时长 ±7%，起始延迟 12–30ms（留个最低值，避免某一位完全不延迟），曲线在候选里随机挑一条
   const JITTER_DUR = 0.07;
   const JITTER_DELAY = 30;
@@ -1811,7 +1827,7 @@
   // 随机延迟落在 [JITTER_DELAY_MIN, JITTER_DELAY]，保证每位数字都迟到一点，不会有人零延迟抢跑
   const jitterDelay = () => JITTER_DELAY_MIN + Math.random() * (JITTER_DELAY - JITTER_DELAY_MIN);
 
-  function jitterTiming(el, unit = 0, pos = 0, bounce = false) {
+  function jitterTiming(el, unit = 0, pos = 0) {
     // 单位级偏移 + 单位内位序偏移（十位 0 / 个位 1）+ 一点点随机误差
     const delay = unit * UNIT_STAGGER + pos * INTRA_STAGGER + jitterDelay();
     /* fill: 'backwards' 是关键：number-flow 用 WAAPI 的 delay 做错峰，
@@ -1822,18 +1838,15 @@
       delay: Math.round(delay),
       fill: 'backwards'
     };
-    // 抽中回弹走弹簧曲线池，没抽中走无过冲的平滑贝塞尔
-    const roll = bounce ? TIMING.transform : BASE_TIMING.transform;
-    const spin = bounce ? TIMING.spin : BASE_TIMING.spin;
     el.transformTiming = {
       ...base,
-      duration: Math.round(roll.duration * jitterScale()),
-      easing: bounce ? pickOne(ROLL_EASINGS) : roll.easing
+      duration: Math.round(TIMING.transform.duration * jitterScale()),
+      easing: pickOne(ROLL_EASINGS)
     };
     el.spinTiming = {
       ...base,
-      duration: Math.round(spin.duration * jitterScale()),
-      easing: bounce ? pickOne(SPIN_EASINGS) : spin.easing
+      duration: Math.round(TIMING.spin.duration * jitterScale()),
+      easing: pickOne(SPIN_EASINGS)
     };
     // 淡出稍微提前一点收尾，别比滚动还慢
     el.opacityTiming = {
@@ -1870,6 +1883,24 @@
     el.transformTiming = { ...TIMING.transform };
     el.spinTiming      = { ...TIMING.spin };
     el.opacityTiming   = { ...TIMING.opacity };
+  }
+
+  /* 当前动效设置下，第 i 位变化时是否播放滚动：
+     full 全部滚动；noSec 秒位（单位序号 2）直接切换，时分照常滚；off 全部直接切换 */
+  function shouldRoll(i) {
+    if (state.motion === 'off') return false;
+    if (state.motion === 'noSec' && (i >> 1) === 2) return false;
+    return true;
+  }
+
+  /* 不滚动时直接换到新数字：先关掉动画让 number-flow 原位落新值，
+     下一拍再恢复（同一元素连续即时切换时重置计时器，免得提前恢复成滚动） */
+  const instantTimers = new WeakMap();
+  function updateInstant(el, v) {
+    el.animated = false;
+    el.update(v);
+    clearTimeout(instantTimers.get(el));
+    instantTimers.set(el, setTimeout(() => { el.animated = true; }, 80));
   }
 
   /* number-flow 的每位上限在建元素时就定下来了，运行中改属性不会重建字符槽，
@@ -1944,19 +1975,17 @@
     const next = [Math.floor(h / 10), h % 10, Math.floor(m / 10), m % 10];
     if (state.nowFmt === 'hms') next.push(Math.floor(s / 10), s % 10);
 
-    if (immediate) nowDigits.forEach((el) => { el.animated = false; });
-
-    // 每次滚动掷一次骰子：同一次里变化的几位要么都带一点回弹，要么都平滑落位
-    const bounce = !immediate && Math.random() < BOUNCE_CHANCE;
     next.forEach((v, i) => {
       if (v === nowShown[i]) return;
       nowShown[i] = v;
       // i>>1 同样是单位序号：0 时 / 1 分 / 2 秒；i&1 是单位内的位序
-      if (!immediate) jitterTiming(nowDigits[i], i >> 1, i & 1, bounce);
-      nowDigits[i].update(v);
+      if (!immediate && shouldRoll(i)) {
+        jitterTiming(nowDigits[i], i >> 1, i & 1);
+        nowDigits[i].update(v);
+      } else {
+        updateInstant(nowDigits[i], v);
+      }
     });
-
-    if (immediate) setTimeout(() => nowDigits.forEach((el) => { el.animated = true; }), 80);
   }
 
   function paint(nowMs, immediate = false) {
@@ -1995,19 +2024,17 @@
     next.forEach((v, i) => { if (v !== shown[i]) changed.push(i); });
     if (!changed.length) return;
 
-    // 换模式、重置这类跳变直接落位，不滚动
-    if (immediate) digits.forEach((el) => { el.animated = false; });
-
-    // 掷骰子决定这一次滚动是否触发回弹
-    const bounce = !immediate && Math.random() < BOUNCE_CHANCE;
+    // 换模式、重置这类跳变直接落位；动效设置里关闭滚动 / 秒位不滚也走即时切换
     changed.forEach((i) => {
       shown[i] = next[i];
       // i>>1 就是时间单位序号：0 时 / 1 分 / 2 秒；i&1 是单位内的位序（十位 / 个位）
-      if (!immediate) jitterTiming(digits[i], i >> 1, i & 1, bounce);
-      readTime(i, next[i]);
+      if (!immediate && shouldRoll(i)) {
+        jitterTiming(digits[i], i >> 1, i & 1);
+        readTime(i, next[i]);
+      } else {
+        updateInstant(digits[i], next[i]);
+      }
     });
-
-    if (immediate) setTimeout(() => digits.forEach((el) => { el.animated = true; }), 80);
   }
 
   /* ---------- 倒计时的启动 / 结束 ---------- */
@@ -2205,6 +2232,23 @@
     valSec.textContent = state.showSec ? '显示' : '隐藏';
   }
 
+  /* 滚动动效：时钟与倒计时、上方当前时间共用一套设置 */
+  const MOTION_LABELS = { full: '全部滚动', noSec: '秒数不滚动', off: '关闭滚动' };
+  function syncMotion() {
+    const m = state.motion;
+    btnMotionFull.setAttribute('aria-pressed', String(m === 'full'));
+    btnMotionNoSec.setAttribute('aria-pressed', String(m === 'noSec'));
+    btnMotionOff.setAttribute('aria-pressed', String(m === 'off'));
+    valMotion.textContent = MOTION_LABELS[m] || MOTION_LABELS.full;
+  }
+
+  function setMotion(m) {
+    if (!MOTION_LABELS[m] || state.motion === m) return;
+    state.motion = m;
+    syncMotion();
+    persist();
+  }
+
   function setShowSec(on) {
     if (state.showSec === on) return;
     state.showSec = on;
@@ -2315,6 +2359,9 @@
   btnFmtHms.addEventListener('click', () => setNowFmt('hms'));
   btnSecOn.addEventListener('click', () => setShowSec(true));
   btnSecOff.addEventListener('click', () => setShowSec(false));
+  btnMotionFull.addEventListener('click', () => setMotion('full'));
+  btnMotionNoSec.addEventListener('click', () => setMotion('noSec'));
+  btnMotionOff.addEventListener('click', () => setMotion('off'));
 
   [durH, durM, durS].forEach((el) => {
     el.addEventListener('input', readDuration);
